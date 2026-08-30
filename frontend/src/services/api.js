@@ -194,12 +194,78 @@ async function fetchJSON(endpoint, options = {}) {
     }
     if (endpoint.startsWith('/vc/queue')) {
       return [
-        { project_id: 1, project_name: "Aastha Drug De-Addiction Centre", state: "Maharashtra", district: "Pune", scheme: "NAPDDR", urgency: "High", recommended_participant: "Center In-Charge" }
+        { project_id: 1, project_name: "Aastha Drug De-Addiction Centre", state: "Maharashtra", district: "Pune", scheme: "NAPDDR", risk_category: "High", compliance_score: 54.2, urgency: "Immediate", recommended_participant: "Project Incharge" },
+        { project_id: 2, project_name: "Saraswati Residential Special School", state: "Uttar Pradesh", district: "Lucknow", scheme: "DDRS", risk_category: "High", compliance_score: 61.8, urgency: "Immediate", recommended_participant: "Staff Instructor" },
+        { project_id: 3, project_name: "Samarpan Senior Citizens Home", state: "Tamil Nadu", district: "Madurai", scheme: "Senior Citizen Homes", risk_category: "Medium", compliance_score: 72.4, urgency: "Routine", recommended_participant: "Resident Medical Officer" },
+        { project_id: 4, project_name: "Navjeevan Drug De-Addiction Rehab", state: "Karnataka", district: "Mysuru", scheme: "NAPDDR", risk_category: "High", compliance_score: 58.9, urgency: "Immediate", recommended_participant: "Center In-Charge" }
       ];
+    }
+    if (endpoint.startsWith('/vc/start-random')) {
+      const candidates = [
+        {
+          project_id: 1,
+          project_name: "Aastha Drug De-Addiction & IRCA Centre",
+          scheme: "NAPDDR",
+          state: "Maharashtra",
+          district: "Pune",
+          risk_category: "High",
+          compliance_score: 54.2,
+          participant_name: "Dr. R. K. Saxena",
+          participant_role: "Project Incharge",
+          phone: "+91 98231 44521"
+        },
+        {
+          project_id: 2,
+          project_name: "Saraswati Residential Special School",
+          scheme: "DDRS",
+          state: "Uttar Pradesh",
+          district: "Lucknow",
+          risk_category: "High",
+          compliance_score: 61.8,
+          participant_name: "Smt. Sunita Devi",
+          participant_role: "Staff Instructor",
+          phone: "+91 94152 77810"
+        },
+        {
+          project_id: 3,
+          project_name: "Samarpan Senior Citizens Home",
+          scheme: "Senior Citizen Homes",
+          state: "Tamil Nadu",
+          district: "Madurai",
+          risk_category: "Medium",
+          compliance_score: 72.4,
+          participant_name: "Dr. A. P. Mishra",
+          participant_role: "Resident Medical Officer",
+          phone: "+91 98421 33490"
+        }
+      ];
+      const selected = candidates[Math.floor(Math.random() * candidates.length)];
+      return {
+        success: true,
+        session_id: Math.floor(1000 + Math.random() * 9000),
+        ...selected,
+        verification_prompts: [
+          "Confirm live physical presence inside project premises.",
+          "Verify current beneficiary headcount in the activity hall.",
+          "Inspect lunch / nutrition supply register.",
+          "Verify presence of certified medical/instructional staff."
+        ],
+        timestamp: new Date().toISOString()
+      };
+    }
+    if (endpoint.startsWith('/vc/submit')) {
+      return {
+        success: true,
+        session_id: Math.floor(1000 + Math.random() * 9000),
+        message: "Surprise video verification record sealed and logged into national vigilance audit registry."
+      };
     }
     if (endpoint.startsWith('/vc/logs')) {
       return [
-        { id: 1, time: "11:20 AM", project_name: "Saraswati Residential Special School", participant_name: "Principal Sharma", participant_role: "Headmaster", status: "Verified" }
+        { id: 1, time: "11:20 AM", project_name: "Saraswati Residential Special School", participant_name: "Smt. Sunita Devi", participant_role: "Staff Instructor", status: "Verified" },
+        { id: 2, time: "10:05 AM", project_name: "Aastha Drug De-Addiction Centre", participant_name: "Dr. R. K. Saxena", participant_role: "Project Incharge", status: "Escalated" },
+        { id: 3, time: "Yesterday", project_name: "Samarpan Senior Citizens Home", participant_name: "Dr. A. P. Mishra", participant_role: "Resident Medical Officer", status: "Verified" },
+        { id: 4, time: "28 Aug", project_name: "Navjeevan Drug De-Addiction Rehab", participant_name: "Shri Arvind Patel", participant_role: "Vocational Trainer", status: "Missed" }
       ];
     }
     if (endpoint === '/cctv/projects' || endpoint.startsWith('/cctv/projects?')) {
