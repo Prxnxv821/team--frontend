@@ -299,6 +299,9 @@ async function fetchJSON(endpoint, options = {}) {
             validator_seal: "GOV-IN-DOSJE-SEAL-E3B0C44298FC",
             details: { network: "DoSJE Anti-Fraud Ledger" }
           }
+        ]
+      };
+    }
     if (endpoint.startsWith('/grievances/stats/overview')) {
       return {
         total_grievances: 18,
