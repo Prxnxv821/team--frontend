@@ -202,7 +202,10 @@ async function fetchJSON(endpoint, options = {}) {
         { id: 1, time: "11:20 AM", project_name: "Saraswati Residential Special School", participant_name: "Principal Sharma", participant_role: "Headmaster", status: "Verified" }
       ];
     }
-    if (endpoint.startsWith('/cctv/projects') || endpoint.startsWith('/monitoring/cctv-feeds')) {
+    if (endpoint === '/cctv/projects' || endpoint.startsWith('/cctv/projects?')) {
+      return FALLBACK_DATA.projects;
+    }
+    if (endpoint.includes('/cctv/projects/') && endpoint.includes('/cameras') || endpoint.startsWith('/monitoring/cctv-feeds')) {
       return {
         project: FALLBACK_DATA.projects[0],
         system_status: "Operational (Simulation Mode Active)",
@@ -269,6 +272,113 @@ async function fetchJSON(endpoint, options = {}) {
         system_status: "Operational (Simulation Mode Active)",
         simulation_notice: "CCTV Integration Simulation — Production architecture supports future RTSP/WebRTC and Computer Vision integration."
       };
+    }
+    if (endpoint.startsWith('/cctv/alerts') && !endpoint.includes('review')) {
+      return [
+        { id: 1, camera_name: "Activity Hall", camera_code: "CAM-02", severity: "High", alert_type: "Attendance Discrepancy", message: "Observed presence 72% below reported headcount", timestamp: "12 mins ago" },
+        { id: 2, camera_name: "Training Center", camera_code: "CAM-03", severity: "Medium", alert_type: "Inactivity Alert", message: "Zero activity detected during scheduled vocational hour", timestamp: "45 mins ago" }
+      ];
+    }
+    if (endpoint.includes('/cctv/alerts/') && endpoint.includes('/review')) {
+      return { success: true, message: "Alert marked as reviewed in central vigilance audit logs." };
+    }
+    if (endpoint.includes('/cctv/run-demo-scenario')) {
+      return {
+        success: true,
+        project_id: 1,
+        project_name: "Aastha Drug De-Addiction Centre",
+        anomaly_type: "CCTV Presence Collapse",
+        severity: "Critical",
+        anomaly_score: -0.84,
+        message: "CCTV scenario executed: Attendance collapsed from 50 to 14, alert dispatched."
+      };
+    }
+    if (endpoint.includes('/cctv/recommend-inspection')) {
+      return {
+        success: true,
+        project_id: 1,
+        message: "Surprise PMU inspection recommendation registered for central dispatch."
+      };
+    }
+    if (endpoint.startsWith('/anomalies/run')) {
+      return { success: true, count: 14, message: "Isolation Forest outlier calculation complete." };
+    }
+    if (endpoint.startsWith('/anomalies/scatter-data')) {
+      return [
+        { id: 1, name: "Aastha Center", attendance_drop: 58, variance: 0.02, anomaly_score: -0.42, risk: "High" },
+        { id: 2, name: "Saraswati School", attendance_drop: 0, variance: 0.0, anomaly_score: -0.36, risk: "High" },
+        { id: 3, name: "Samarpan Center", attendance_drop: 22, variance: 1.4, anomaly_score: -0.15, risk: "Low" }
+      ];
+    }
+    if (endpoint.startsWith('/assignments/auto')) {
+      return { success: true, assigned_team: "PMU West Zone Team A", project_name: "Aastha Center", priority_score: 92.4, reason: "Attendance Drop Outlier + Overdue Audit" };
+    }
+    if (endpoint.startsWith('/inspections/submit')) {
+      return { success: true, message: "Inspection submitted & SHA-256 block sealed", new_compliance_score: 88.5, new_risk_category: "Low", geofence_matched: true };
+    }
+    if (endpoint.startsWith('/inspections')) {
+      return [
+        { id: 1, project_id: 1, project: FALLBACK_DATA.projects[0], inspection_date: new Date().toISOString(), checklist_score: 88.5, facility_rating: "Satisfactory", notes: "Field inspection completed.", geofence_matched: true }
+      ];
+    }
+    if (endpoint.startsWith('/analytics/compliance-trends')) {
+      return [
+        { month: 'May', compliance: 82.1 },
+        { month: 'Jun', compliance: 84.5 },
+        { month: 'Jul', compliance: 83.2 },
+        { month: 'Aug', compliance: 86.4 }
+      ];
+    }
+    if (endpoint.startsWith('/analytics/by-state')) {
+      return [
+        { state: 'Maharashtra', count: 14 },
+        { state: 'Uttar Pradesh', count: 12 },
+        { state: 'Tamil Nadu', count: 10 },
+        { state: 'Karnataka', count: 8 },
+        { state: 'Rajasthan', count: 7 }
+      ];
+    }
+    if (endpoint.startsWith('/analytics/by-scheme')) {
+      return [
+        { scheme: 'NAPDDR', count: 18 },
+        { scheme: 'DDRS', count: 15 },
+        { scheme: 'PM-AJAY', count: 14 },
+        { scheme: 'Senior Citizen Homes', count: 12 },
+        { scheme: 'SMILE', count: 9 },
+        { scheme: 'PM-DAKSH', count: 7 }
+      ];
+    }
+    if (endpoint.startsWith('/analytics/turnaround-time')) {
+      return { average_days: 2.8, target_days: 3.0, on_time_rate: 94.2 };
+    }
+    if (endpoint.startsWith('/demo/scenario/step')) {
+      return { success: true, step: 1, message: "Demo step executed." };
+    }
+    if (endpoint.startsWith('/demo/reset')) {
+      return { success: true, message: "Demo data reset to baseline." };
+    }
+    if (endpoint.startsWith('/biometrics/overview')) {
+      return { total_scanned_beneficiaries: 3200, duplicate_collisions_flagged: 18, total_subsidy_leakage_prevented_lakhs: 48.6, high_risk_clusters_count: 3, engine_status: "Operational", algorithm: "ArcFace Deep Feature Distance (512-D)", facial_feature_dimensions: 512 };
+    }
+    if (endpoint.startsWith('/biometrics/matches')) {
+      return [
+        { id: 1, primary_beneficiary_id: 1, duplicate_beneficiary_id: 2, primary_beneficiary_name: "Rahul S. Shinde", duplicate_beneficiary_name: "Rahul Kumar Shinde", primary_project_name: "Aastha IRCA Centre (Pune)", duplicate_project_name: "Navchetna Rehab (Mumbai)", primary_state: "Maharashtra", duplicate_state: "Maharashtra", primary_district: "Pune", duplicate_district: "Mumbai", match_type: "Facial Similarity (98.4%)", similarity_score: 98.4, distance_between_centers_km: 148.2, conflicting_punch_time: "Pune @ 09:15 AM & Mumbai @ 10:30 AM (Same Day)", siphoned_grant_estimate: 54000.0, status: "Flagged", detected_at: new Date().toISOString(), avatar_primary: "avatar_01.jpg", avatar_duplicate: "avatar_02.jpg", aadhaar_primary: "XXXX-XXXX-9812", aadhaar_duplicate: "XXXX-XXXX-9812" }
+      ];
+    }
+    if (endpoint.startsWith('/biometrics/scan-all')) {
+      return { success: true, total_scanned: 3200, new_collisions_found: 2, message: "Biometric deduplication complete across 75 institutions." };
+    }
+    if (endpoint.includes('/biometrics/match/') && endpoint.includes('/action')) {
+      return { success: true, message: "Action applied on biometric match record." };
+    }
+    if (endpoint.startsWith('/biometrics/run-scenario')) {
+      return { success: true, message: "Ghost hunter scenario executed: Duplicate beneficiary fraud cluster isolated." };
+    }
+    if (endpoint.startsWith('/copilot/suggested-prompts')) {
+      return { prompts: [ "Which centers currently have the highest risk?", "Why is Aastha Rehab (Facility #1) flagged as High Risk?", "Explain the ArcFace Biometric Ghost Hunter engine", "Draft a formal Show-Cause Notice for Facility #1" ] };
+    }
+    if (endpoint.includes('/copilot/generate-notice/')) {
+      return { notice_id: "SCN-2026-0891", facility_name: "Aastha Drug De-Addiction & IRCA Centre", grounds: "70.8% attendance collapse with 68 days elapsed without verified audit", issued_date: new Date().toLocaleDateString('en-IN'), response_deadline: "7 Days", status: "ISSUED" };
     }
     if (endpoint.startsWith('/blockchain/chain')) {
       return {
