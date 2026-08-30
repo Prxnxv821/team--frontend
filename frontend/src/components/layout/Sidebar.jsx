@@ -11,10 +11,19 @@ import {
   Shield,
   Activity,
   AlertCircle,
-  Layers
+  Layers,
+  LogOut,
+  Sparkles
 } from 'lucide-react';
 
-export default function Sidebar({ currentTab, setTab, user, anomalyCount = 0, dueInspectionCount = 0 }) {
+export default function Sidebar({ 
+  currentTab, 
+  setTab, 
+  user, 
+  onLogout,
+  anomalyCount = 0, 
+  dueInspectionCount = 0 
+}) {
   const navItems = [
     {
       id: 'overview',
@@ -22,7 +31,7 @@ export default function Sidebar({ currentTab, setTab, user, anomalyCount = 0, du
       icon: LayoutDashboard,
       roles: ['DoSJE Official', 'PMU Team', 'State Authority'],
       badge: null,
-      desc: 'National & Regional KPIs'
+      desc: user?.role === 'PMU Team' ? 'Field Inspector Center' : user?.role === 'State Authority' ? 'State Governance' : 'National KPIs & Alerts'
     },
     {
       id: 'projects',
@@ -52,12 +61,21 @@ export default function Sidebar({ currentTab, setTab, user, anomalyCount = 0, du
     },
     {
       id: 'monitoring',
-      label: 'Live Monitoring',
+      label: 'Smart CCTV Monitoring',
       icon: Video,
       roles: ['DoSJE Official', 'PMU Team', 'State Authority'],
-      badge: 'LIVE',
+      badge: 'AI ACTIVE',
       badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-      desc: 'Simulated CCTV Feeds'
+      desc: 'Presence & Cross-Verification'
+    },
+    {
+      id: 'biometrics',
+      label: 'Biometric De-Duplication',
+      icon: Activity,
+      roles: ['DoSJE Official', 'PMU Team', 'State Authority'],
+      badge: 'GHOST HUNTER',
+      badgeColor: 'bg-rose-100 text-rose-800 border-rose-300',
+      desc: 'Anti-Ghost Subsidy Engine'
     },
     {
       id: 'vc_verification',
@@ -101,20 +119,25 @@ export default function Sidebar({ currentTab, setTab, user, anomalyCount = 0, du
       
       {/* Role Context Pill */}
       <div className="p-4 border-b border-slate-800/80 bg-slate-950/40">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-          Active Governance Role
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            Governance Role
+          </span>
+          <span className="text-[9px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40 px-1.5 py-0.2 rounded">
+            DEMO SESSION
+          </span>
         </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-2 mt-1">
           <div className={`w-2.5 h-2.5 rounded-full ${
             user?.role === 'DoSJE Official' ? 'bg-amber-400' :
             user?.role === 'PMU Team' ? 'bg-blue-400' : 'bg-emerald-400'
           }`} />
-          <span className="text-xs font-bold text-white tracking-wide">
+          <span className="text-xs font-black text-white tracking-wide">
             {user?.role}
           </span>
         </div>
         <div className="text-[11px] text-slate-400 mt-0.5">
-          Zone: <span className="text-slate-200 font-medium">{user?.region}</span>
+          Zone / Jurisdiction: <span className="text-slate-200 font-bold">{user?.region}</span>
         </div>
       </div>
 
@@ -127,8 +150,6 @@ export default function Sidebar({ currentTab, setTab, user, anomalyCount = 0, du
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentTab === item.id;
-          const isRoleHighlighted = (user?.role === 'PMU Team' && item.id === 'inspections') ||
-                                    (user?.role === 'DoSJE Official' && item.id === 'ai_analytics');
 
           return (
             <button
@@ -162,15 +183,28 @@ export default function Sidebar({ currentTab, setTab, user, anomalyCount = 0, du
         })}
       </nav>
 
-      {/* Workflow Tagline Footer */}
-      <div className="p-3.5 m-3 rounded-xl bg-slate-950/60 border border-slate-800 text-[11px] text-slate-400">
-        <div className="font-bold text-slate-300 mb-1 flex items-center gap-1">
-          <Activity className="w-3.5 h-3.5 text-amber-400" />
-          Governance Loop
+      {/* Sidebar Footer with Sign Out Button & Tagline */}
+      <div className="p-3 m-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+        <div className="flex items-center justify-between text-[11px] text-slate-400">
+          <div className="font-bold text-slate-300 flex items-center gap-1">
+            <Activity className="w-3.5 h-3.5 text-amber-400" />
+            <span>Governance Loop</span>
+          </div>
         </div>
-        <div className="text-[10px] leading-relaxed text-slate-400 font-mono">
-          MONITOR ➔ DETECT ➔ FLAG ➔ ASSIGN ➔ INSPECT ➔ VERIFY ➔ GOVERN
+        
+        <div className="text-[9px] leading-relaxed text-slate-400 font-mono border-t border-slate-800/80 pt-1.5">
+          MONITOR ➔ DETECT ➔ FLAG ➔ ASSIGN ➔ INSPECT ➔ VERIFY
         </div>
+
+        {onLogout && (
+          <button
+            onClick={onLogout}
+            className="w-full mt-1 bg-slate-900 hover:bg-rose-950/80 text-slate-400 hover:text-rose-200 border border-slate-800 hover:border-rose-600/60 rounded-xl py-2 px-3 text-xs font-bold transition flex items-center justify-center space-x-2"
+          >
+            <LogOut className="w-3.5 h-3.5 text-rose-400" />
+            <span>Sign Out Session</span>
+          </button>
+        )}
       </div>
 
     </aside>

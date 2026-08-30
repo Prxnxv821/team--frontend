@@ -58,37 +58,208 @@ export default function OverviewDashboard({
       {/* Top Banner / Welcome & Quick Action */}
       <div className="bg-gradient-to-r from-govnavy-800 via-govnavy-700 to-govnavy-800 text-white rounded-2xl p-6 shadow-lg border border-govnavy-600 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold">
               ● Active Governance Stream
             </span>
             <span className="text-xs text-slate-300">
               Role: <strong className="text-white">{user?.role}</strong> ({user?.region})
             </span>
+            <span className="text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-full">
+              DEMO ROLE SESSION
+            </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black mt-1 text-white tracking-tight">
-            Centralized DoSJE Monitoring Portal
+          <h2 className="text-xl sm:text-2xl font-black mt-2 text-white tracking-tight">
+            {user?.role === 'PMU Team' 
+              ? 'PMU Field Inspector Command Center'
+              : user?.role === 'State Authority'
+              ? `State Authority Governance Dashboard (${user?.region})`
+              : 'Centralized DoSJE Monitoring Portal'}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-            Real-time inspection oversight, AI anomaly surveillance, and automated audit governance across 75+ institutions.
+          <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+            {user?.role === 'PMU Team'
+              ? 'Assigned inspection schedule, mobile audit report submission, GPS geo-tag verification, and evidence upload.'
+              : user?.role === 'State Authority'
+              ? `Regional institution compliance, district rankings, local anomalies, and state audit progress for ${user?.region}.`
+              : 'Real-time surveillance oversight, AI anomaly detection, anti-bias random inspection assignment, and governance analytics across 75+ institutions.'}
           </p>
         </div>
 
-        <div className="flex items-center space-x-3 w-full md:w-auto">
-          <button
-            onClick={onOpenDemo}
-            className="flex-1 md:flex-none bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center space-x-2"
-          >
-            <span>🎬 Run 2-Min Demo Scenario</span>
-          </button>
-          <button
-            onClick={() => onNavigate('assignments')}
-            className="flex-1 md:flex-none bg-govnavy-600 hover:bg-govnavy-500 text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm border border-govnavy-500 transition flex items-center justify-center space-x-1.5"
-          >
-            <Shuffle className="w-3.5 h-3.5" />
-            <span>Auto-Assign</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+          {user?.role === 'PMU Team' ? (
+            <>
+              <button
+                onClick={() => onNavigate('inspections')}
+                className="flex-1 md:flex-none bg-blue-500 hover:bg-blue-600 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center space-x-1.5"
+              >
+                <span>📱 Open Mobile Field Audit</span>
+              </button>
+              <button
+                onClick={() => onNavigate('monitoring')}
+                className="flex-1 md:flex-none bg-govnavy-600 hover:bg-govnavy-500 text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm border border-govnavy-500 transition flex items-center justify-center space-x-1.5"
+              >
+                <span>📹 CCTV Feeds</span>
+              </button>
+            </>
+          ) : user?.role === 'State Authority' ? (
+            <>
+              <button
+                onClick={() => onNavigate('projects')}
+                className="flex-1 md:flex-none bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center space-x-1.5"
+              >
+                <span>📍 Regional Projects</span>
+              </button>
+              <button
+                onClick={() => onNavigate('ai_analytics')}
+                className="flex-1 md:flex-none bg-govnavy-600 hover:bg-govnavy-500 text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm border border-govnavy-500 transition flex items-center justify-center space-x-1.5"
+              >
+                <span>🚨 State Anomalies</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={onOpenDemo}
+                className="flex-1 md:flex-none bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm shadow-lg transition flex items-center justify-center space-x-2"
+              >
+                <span>🎬 Run 2-Min Demo Scenario</span>
+              </button>
+              <button
+                onClick={() => onNavigate('assignments')}
+                className="flex-1 md:flex-none bg-govnavy-600 hover:bg-govnavy-500 text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm border border-govnavy-500 transition flex items-center justify-center space-x-1.5"
+              >
+                <Shuffle className="w-3.5 h-3.5" />
+                <span>Auto-Assign</span>
+              </button>
+            </>
+          )}
         </div>
+      </div>
+
+      {/* ROLE EMPHASIS QUICK CARDS */}
+      <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-card">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center space-x-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Role Priority Focus:
+            </span>
+            <span className="text-xs font-extrabold text-govnavy-800 bg-slate-100 px-2.5 py-0.5 rounded-full">
+              {user?.role}
+            </span>
+          </div>
+          <span className="text-[11px] text-slate-400 font-medium">
+            Tailored Governance Capabilities
+          </span>
+        </div>
+
+        {user?.role === 'PMU Team' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+            <div 
+              onClick={() => onNavigate('inspections')} 
+              className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-blue-900 cursor-pointer hover:bg-blue-100/70 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">📋 Assigned Queue</div>
+              <div className="text-[11px] text-blue-700">6 centers assigned in {user?.region} Zone</div>
+            </div>
+            <div 
+              onClick={() => onNavigate('inspections')} 
+              className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 cursor-pointer hover:bg-slate-100 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">⏳ Pending Audits</div>
+              <div className="text-[11px] text-slate-600">Dynamic surprise checklist ready</div>
+            </div>
+            <div 
+              onClick={() => onNavigate('inspections')} 
+              className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 cursor-pointer hover:bg-slate-100 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">📱 Mobile App Entry</div>
+              <div className="text-[11px] text-slate-600">Touch-friendly field report interface</div>
+            </div>
+            <div 
+              onClick={() => onNavigate('inspections')} 
+              className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 cursor-pointer hover:bg-slate-100 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">📸 Evidence Upload</div>
+              <div className="text-[11px] text-slate-600">Geo-tagged photos & timestamp proof</div>
+            </div>
+            <div 
+              onClick={() => onNavigate('inspections')} 
+              className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 cursor-pointer hover:bg-emerald-100 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">📍 Geo-Tag Lock</div>
+              <div className="text-[11px] text-emerald-700">Tamper-resistant GPS coordinate verification</div>
+            </div>
+          </div>
+        ) : user?.role === 'State Authority' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+            <div 
+              onClick={() => onNavigate('projects')} 
+              className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-900 cursor-pointer hover:bg-emerald-100/70 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">📍 Regional Projects</div>
+              <div className="text-[11px] text-emerald-700">Institutions in {user?.region} jurisdiction</div>
+            </div>
+            <div 
+              onClick={() => onNavigate('analytics')} 
+              className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 cursor-pointer hover:bg-slate-100 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">📈 District Compliance</div>
+              <div className="text-[11px] text-slate-600">Scorecards & regional benchmarking</div>
+            </div>
+            <div 
+              onClick={() => onNavigate('ai_analytics')} 
+              className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 cursor-pointer hover:bg-rose-100 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">🚨 Local Anomalies</div>
+              <div className="text-[11px] text-rose-700">Attendance discrepancies & ghost rosters</div>
+            </div>
+            <div 
+              onClick={() => onNavigate('assignments')} 
+              className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 cursor-pointer hover:bg-slate-100 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">📊 Inspection Progress</div>
+              <div className="text-[11px] text-slate-600">Real-time status of Zonal PMU field teams</div>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+            <div 
+              onClick={() => onNavigate('overview')} 
+              className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-amber-900 cursor-pointer hover:bg-amber-100/70 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">🏛️ National Overview</div>
+              <div className="text-[11px] text-amber-800">75+ Centers across 15 states</div>
+            </div>
+            <div 
+              onClick={() => onNavigate('monitoring')} 
+              className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 cursor-pointer hover:bg-slate-100 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">🚨 Active Alerts</div>
+              <div className="text-[11px] text-slate-600">Real-time CCTV & compliance breaches</div>
+            </div>
+            <div 
+              onClick={() => onNavigate('ai_analytics')} 
+              className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 cursor-pointer hover:bg-rose-100 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">🧠 AI Anomaly Analytics</div>
+              <div className="text-[11px] text-rose-700">Isolation Forest pipeline & SHAP scores</div>
+            </div>
+            <div 
+              onClick={() => onNavigate('assignments')} 
+              className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 cursor-pointer hover:bg-slate-100 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">🎲 Smart Assignment</div>
+              <div className="text-[11px] text-slate-600">Anti-collusion random PMU dispatch</div>
+            </div>
+            <div 
+              onClick={() => onNavigate('analytics')} 
+              className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 cursor-pointer hover:bg-blue-100 transition"
+            >
+              <div className="font-extrabold text-sm mb-0.5">📊 Governance Reports</div>
+              <div className="text-[11px] text-blue-700">Centralized export & state audit summary</div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 5 STAT CARDS */}
@@ -192,7 +363,7 @@ export default function OverviewDashboard({
               {kpis?.proxy_functioning_reduced || 15}
             </div>
             <span className="text-[10px] font-extrabold bg-slate-950 text-amber-300 px-2 py-0.5 rounded-full uppercase">
-              SIH Outcome
+              Impact Metric
             </span>
           </div>
           <p className="text-[11px] font-bold text-slate-900 mt-2 leading-tight">
@@ -388,7 +559,7 @@ export default function OverviewDashboard({
           <div className="bg-slate-900 text-white rounded-2xl p-5 shadow-card border border-slate-800">
             <h3 className="font-bold text-sm text-slate-100 mb-3 flex items-center gap-2">
               <BrainCircuit className="w-4 h-4 text-amber-400" />
-              SIH Governance Actions
+              Executive Governance Actions
             </h3>
             
             <div className="space-y-2 text-xs">

@@ -211,8 +211,8 @@ def submit_inspection_report(payload: InspectionCreate, db: Session = Depends(ge
 
     # Record to Immutable Blockchain Ledger
     try:
-        from routers.blockchain import record_event_block
-        record_event_block(
+        from routers.blockchain import add_blockchain_event
+        add_blockchain_event(
             event_type="FIELD_INSPECTION_SUBMITTED",
             facility_name=project.name,
             inspector=str(payload.pmu_team_id) if payload.pmu_team_id else "PMU Field Auditor",

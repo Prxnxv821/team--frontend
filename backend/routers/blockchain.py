@@ -134,15 +134,23 @@ def verify_chain():
     """
     return verify_chain_integrity()
 
-@router.post("/record-event")
-def record_event_block(event_type: str, facility_name: str, inspector: str, details: dict):
+class RecordEventRequest(BaseModel):
+    event_type: str
+    facility_name: str
+    inspector: str
+    details: Optional[dict] = {}
+
+def add_blockchain_event(event_type: str, facility_name: str, inspector: str, details: dict = None):
     """
-    Appends a new block to the immutable ledger.
+    Internal helper to append a block to the blockchain ledger.
     """
+    if not BLOCKCHAIN:
+        init_genesis_chain()
     prev_block = BLOCKCHAIN[-1]
     new_index = prev_block["index"] + 1
     now = datetime.datetime.utcnow().isoformat() + "Z"
-    new_hash = compute_hash(new_index, now, event_type, facility_name, prev_block["block_hash"], 256, details)
+    details_dict = details or {}
+    new_hash = compute_hash(new_index, now, event_type, facility_name, prev_block["block_hash"], 256, details_dict)
     
     new_block = {
         "index": new_index,
@@ -151,7 +159,7 @@ def record_event_block(event_type: str, facility_name: str, inspector: str, deta
         "facility_name": facility_name,
         "inspector": inspector,
         "evidence_hash": hashlib.sha256(f"{facility_name}{now}".encode()).hexdigest(),
-        "details": details,
+        "details": details_dict,
         "prev_hash": prev_block["block_hash"],
         "block_hash": new_hash,
         "nonce": 256,
@@ -159,3 +167,15 @@ def record_event_block(event_type: str, facility_name: str, inspector: str, deta
     }
     BLOCKCHAIN.append(new_block)
     return {"success": True, "block_index": new_index, "block_hash": new_hash}
+
+@router.post("/record-event")
+def record_event_block(payload: RecordEventRequest):
+    """
+    Appends a new block to the immutable ledger.
+    """
+    return add_blockchain_event(
+        event_type=payload.event_type,
+        facility_name=payload.facility_name,
+        inspector=payload.inspector,
+        details=payload.details
+    )

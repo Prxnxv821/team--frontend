@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest
 from sqlalchemy.orm import Session
-from models import Project, AttendanceLog, Inspection, Anomaly, Alert
+from models import Project, AttendanceLog, Inspection, Anomaly, Alert, Camera, CCTVObservation
 
 def extract_project_features(db: Session, project: Project):
     """
@@ -57,6 +57,13 @@ def extract_project_features(db: Session, project: Project):
     # 4. Open alerts count
     alert_count = db.query(Alert).filter(Alert.project_id == project.id, Alert.resolved == False).count()
 
+    # 5. CCTV Telemetry & Presence Discrepancy
+    cams = db.query(Camera).filter(Camera.project_id == project.id).all()
+    cctv_presence = sum(c.detected_person_count for c in cams) if cams else 0
+    reported = project.current_beneficiaries or project.capacity
+    cctv_discrepancy = max(0.0, float((reported - cctv_presence) / max(1, reported) * 100.0)) if cams else 0.0
+    cctv_offline = sum(1 for c in cams if c.status == "OFFLINE")
+
     return {
         "project_id": project.id,
         "name": project.name,
@@ -68,6 +75,8 @@ def extract_project_features(db: Session, project: Project):
         "days_since_inspection": max(1, days_since_inspection),
         "compliance_inverse": compliance_inverse,
         "alert_count": alert_count,
+        "cctv_discrepancy": cctv_discrepancy,
+        "cctv_offline": cctv_offline,
         "current_risk": project.risk_category
     }
 
@@ -82,8 +91,14 @@ def generate_transparent_explanation(feat: dict) -> tuple[str, str]:
     days = feat["days_since_inspection"]
     inv_comp = feat["compliance_inverse"]
     alerts = feat["alert_count"]
+    cctv_disc = feat.get("cctv_discrepancy", 0.0)
 
-    if drop > 35.0 and days > 45:
+    if cctv_disc > 45.0:
+        return (
+            "Potential Proxy Functioning / CCTV Discrepancy",
+            f"Risk increased due to significant attendance discrepancy ({cctv_disc:.1f}%) and repeated low activity detected through CCTV monitoring. Observed physical presence deviates sharply from reported beneficiaries."
+        )
+    elif drop > 35.0 and days > 45:
         return (
             "Potential Proxy Functioning",
             f"Severe beneficiary attendance collapse of {drop:.1f}% detected over recent cycles with no on-site inspection for {days} days. High probability of ghost beneficiaries or proxy operation."

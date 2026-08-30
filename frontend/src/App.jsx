@@ -7,22 +7,33 @@ import ProjectMonitoring from './components/projects/ProjectMonitoring';
 import SmartAssignment from './components/assignments/SmartAssignment';
 import AIAnomalyAnalytics from './components/ai_analytics/AIAnomalyAnalytics';
 import LiveMonitoring from './components/monitoring/LiveMonitoring';
+import BiometricDeDuplication from './components/biometrics/BiometricDeDuplication';
 import VCVerification from './components/vc_verification/VCVerification';
 import MobileInspectionReport from './components/inspections/MobileInspectionReport';
 import GovernanceAnalytics from './components/analytics/GovernanceAnalytics';
 import BlockchainLedger from './components/blockchain/BlockchainLedger';
 import DemoScenarioModal from './components/demo/DemoScenarioModal';
+import AIGovernanceCopilot from './components/common/AIGovernanceCopilot';
+import ShowCauseNoticeModal from './components/common/ShowCauseNoticeModal';
 import { api } from './services/api';
 
 
 export default function App() {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dosje_user_session');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [currentTab, setCurrentTab] = useState('overview');
   const [activeAlerts, setActiveAlerts] = useState([]);
   const [anomalyCount, setAnomalyCount] = useState(14);
   const [dueInspectionCount, setDueInspectionCount] = useState(6);
   const [preselectedProjectId, setPreselectedProjectId] = useState(null);
   const [demoModalOpen, setDemoModalOpen] = useState(false);
+  const [showCauseNoticeId, setShowCauseNoticeId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   // Load telemetry metadata on mount and on refresh
@@ -50,6 +61,11 @@ export default function App() {
   // Handle Login
   const handleLoginSuccess = (authenticatedUser) => {
     setUser(authenticatedUser);
+    try {
+      localStorage.setItem('dosje_user_session', JSON.stringify(authenticatedUser));
+    } catch (e) {
+      console.warn('Could not persist session to localStorage', e);
+    }
     if (authenticatedUser.role === 'PMU Team') {
       setCurrentTab('inspections');
     } else {
@@ -61,17 +77,25 @@ export default function App() {
   // Handle Logout
   const handleLogout = () => {
     setUser(null);
+    try {
+      localStorage.removeItem('dosje_user_session');
+    } catch (e) {}
     setCurrentTab('overview');
   };
 
   // Switch role directly from header dropdown
   const handleSwitchRole = (newRoleData) => {
-    setUser({
+    const updatedUser = {
       email: newRoleData.email,
       name: newRoleData.name,
       role: newRoleData.role,
-      region: newRoleData.region
-    });
+      region: newRoleData.region,
+      isDemoRoleSession: newRoleData.isDemoRoleSession ?? true
+    };
+    setUser(updatedUser);
+    try {
+      localStorage.setItem('dosje_user_session', JSON.stringify(updatedUser));
+    } catch (e) {}
     if (newRoleData.role === 'PMU Team') {
       setCurrentTab('inspections');
     }
@@ -120,6 +144,7 @@ export default function App() {
           currentTab={currentTab}
           setTab={setCurrentTab}
           user={user}
+          onLogout={handleLogout}
           anomalyCount={anomalyCount}
           dueInspectionCount={dueInspectionCount}
         />
@@ -161,6 +186,15 @@ export default function App() {
           {currentTab === 'monitoring' && (
             <LiveMonitoring 
               onNavigate={setCurrentTab}
+              onAutoAssignProject={handleAutoAssignProject}
+              onInspectProject={handleInspectProject}
+            />
+          )}
+
+          {currentTab === 'biometrics' && (
+            <BiometricDeDuplication 
+              onNavigate={setCurrentTab}
+              onAutoAssignProject={handleAutoAssignProject}
             />
           )}
 
@@ -199,6 +233,23 @@ export default function App() {
           setCurrentTab(tab);
         }}
       />
+
+      {/* Official Statutory Show-Cause Notice Legal Modal */}
+      <ShowCauseNoticeModal 
+        isOpen={!!showCauseNoticeId}
+        onClose={() => setShowCauseNoticeId(null)}
+        projectId={showCauseNoticeId || 1}
+      />
+
+      {/* Floating AI Governance Copilot Chatbot */}
+      {user && (
+        <AIGovernanceCopilot 
+          user={user}
+          currentTab={currentTab}
+          onNavigate={setCurrentTab}
+          onOpenNotice={(pid) => setShowCauseNoticeId(pid || 1)}
+        />
+      )}
 
     </div>
   );

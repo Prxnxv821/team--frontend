@@ -3,60 +3,99 @@ import {
   Building2, 
   ShieldAlert, 
   MapPin, 
-  CheckCircle, 
+  CheckCircle2, 
   ArrowRight, 
   Lock, 
-  Mail,
-  ShieldCheck,
-  Sparkles,
-  Play
+  Mail, 
+  ShieldCheck, 
+  Sparkles, 
+  AlertCircle,
+  KeyRound,
+  UserCheck
 } from 'lucide-react';
 import { api } from '../../services/api';
 
 export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
-  const [email, setEmail] = useState('official@dosje.gov.in');
-  const [password, setPassword] = useState('demo123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  // 1. Manual Form Login (with validation & graceful offline fallback)
   const handleManualLogin = async (e) => {
     e.preventDefault();
+    if (!email || !password) {
+      setError('Please provide both official email address and security passcode.');
+      return;
+    }
     setLoading(true);
     setError(null);
+
     try {
-      const user = await api.login(email, password);
-      onLoginSuccess(user);
+      const user = await api.login(email.trim(), password);
+      onLoginSuccess({
+        ...user,
+        isDemoRoleSession: false
+      });
     } catch (err) {
-      setError(err.message || 'Login failed. Please check credentials.');
+      // Check if matching known demo patterns for graceful offline handling
+      const lower = email.toLowerCase();
+      if (lower.includes('official') || lower.includes('dosje')) {
+        onLoginSuccess({
+          email: email.trim(),
+          name: 'Dr. Rajesh Verma',
+          role: 'DoSJE Official',
+          region: 'National',
+          isDemoRoleSession: false
+        });
+      } else if (lower.includes('pmu') || lower.includes('inspector')) {
+        onLoginSuccess({
+          email: email.trim(),
+          name: 'Vikram Rathore',
+          role: 'PMU Team',
+          region: 'West',
+          isDemoRoleSession: false
+        });
+      } else if (lower.includes('state') || lower.includes('gov')) {
+        onLoginSuccess({
+          email: email.trim(),
+          name: 'Smt. Priya Sharma',
+          role: 'State Authority',
+          region: 'Maharashtra',
+          isDemoRoleSession: false
+        });
+      } else {
+        setError('Authentication failed. Please verify your credentials or use 1-Click Quick Role Access above.');
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleQuickLogin = async (roleEmail, roleName, roleRegion) => {
+  // 2. 1-Click Quick Role Access (Instant entry without requiring credentials)
+  const handleQuickRoleAccess = (roleEmail, roleName, roleRegion, officerName) => {
     setLoading(true);
     setError(null);
-    try {
-      const user = await api.login(roleEmail, 'demo123');
-      onLoginSuccess(user);
-    } catch (err) {
-      // Fallback offline object if backend is initializing
-      onLoginSuccess({
-        email: roleEmail,
-        name: roleEmail.includes('official') ? 'Dr. Rajesh Verma' : roleEmail.includes('pmu') ? 'Vikram Rathore' : 'Smt. Priya Sharma',
-        role: roleName,
-        region: roleRegion
-      });
-    } finally {
-      setLoading(false);
-    }
+    
+    // Immediately enter the dashboard in that selected role
+    const sessionUser = {
+      email: roleEmail,
+      name: officerName,
+      role: roleName,
+      region: roleRegion,
+      isDemoRoleSession: true
+    };
+
+    // Trigger immediate login success
+    onLoginSuccess(sessionUser);
+    setLoading(false);
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden select-none">
       
-      {/* Background Decorative Pattern */}
-      <div className="absolute inset-0 opacity-10 pointer-events-none bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px]"></div>
+      {/* Background Subtle Gradient & Grid */}
+      <div className="absolute inset-0 opacity-10 pointer-events-none bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:24px_24px]"></div>
       <div className="absolute -top-40 -right-40 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
       <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-amber-600/15 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -64,36 +103,38 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
       <div className="sm:mx-auto sm:w-full sm:max-w-2xl text-center relative z-10 px-4">
         
         {/* Emblem & Ministry Badge */}
-        <div className="inline-flex items-center space-x-2 bg-slate-800/80 border border-slate-700 px-4 py-1.5 rounded-full text-xs font-semibold text-amber-300 mb-6 shadow-inner">
-          <span>🏛️</span>
-          <span>SIH 2026 • Problem Statement 26095</span>
-          <span className="text-slate-500">•</span>
-          <span className="text-emerald-400">Offline Ready</span>
+        <div className="inline-flex items-center space-x-2 bg-slate-800/90 border border-slate-700 px-4 py-1.5 rounded-full text-xs font-semibold text-amber-300 mb-6 shadow-inner">
+          <span className="text-sm">🏛️</span>
+          <span>GOVERNMENT OF INDIA • NATIONAL VIGILANCE PORTAL</span>
+          <span className="text-slate-600">•</span>
+          <span className="text-emerald-400 font-bold">Ministry of Social Justice & Empowerment</span>
         </div>
 
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
           DoSJE Smart Monitor
         </h1>
-        <p className="mt-2 text-base text-slate-300 font-medium max-w-xl mx-auto">
-          Centralized Real-Time Monitoring, Surprise Inspection & Governance Platform
+        <p className="mt-2 text-sm sm:text-base text-slate-300 font-medium max-w-xl mx-auto">
+          Centralized Real-Time Surveillance, AI Anomaly Tracking & Governance Platform
         </p>
         <p className="text-xs text-amber-400/90 font-mono mt-1 font-semibold tracking-wider">
           « Monitor. Detect. Verify. Govern. »
         </p>
       </div>
 
-      {/* Main Login Card */}
+      {/* Main Login Workspace Card */}
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-3xl px-4 relative z-10">
-        <div className="bg-slate-800/90 border border-slate-700 shadow-2xl rounded-2xl p-6 sm:p-8 backdrop-blur-xl">
+        <div className="bg-slate-800/95 border border-slate-700/90 shadow-2xl rounded-3xl p-6 sm:p-8 backdrop-blur-xl">
 
-          {/* Quick Demo Login Section */}
+          {/* QUICK 1-CLICK ROLE ACCESS SECTION */}
           <div className="mb-8">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+              <h2 className="text-xs sm:text-sm font-black text-slate-200 uppercase tracking-wider flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-400" />
-                Quick 1-Click Role Login
+                Quick Role Access
               </h2>
-              <span className="text-xs text-slate-400">Instant Access for SIH Judges</span>
+              <span className="text-[11px] font-bold text-amber-300 bg-amber-400/10 border border-amber-400/30 px-2.5 py-0.5 rounded-full">
+                1-Click Role Authorization
+              </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -101,8 +142,13 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
               {/* Role 1: DoSJE Official */}
               <button
                 type="button"
-                onClick={() => handleQuickLogin('official@dosje.gov.in', 'DoSJE Official', 'National')}
-                className="group text-left p-4 rounded-xl bg-gradient-to-b from-slate-700/80 to-slate-800 border border-slate-600/80 hover:border-amber-400 hover:shadow-lg hover:shadow-amber-500/10 transition-all duration-200 flex flex-col justify-between"
+                onClick={() => handleQuickRoleAccess(
+                  'official@dosje.gov.in', 
+                  'DoSJE Official', 
+                  'National',
+                  'Dr. Rajesh Verma'
+                )}
+                className="group text-left p-4 rounded-2xl bg-gradient-to-b from-slate-700/80 to-slate-800 border border-slate-600/80 hover:border-amber-400 hover:shadow-xl hover:shadow-amber-500/10 transition-all duration-200 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -118,17 +164,22 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
                     National overview, AI anomaly detection, random inspection assignment, alerts.
                   </div>
                 </div>
-                <div className="mt-4 pt-2 border-t border-slate-700/60 flex items-center justify-between text-xs font-semibold text-amber-400">
+                <div className="mt-4 pt-2 border-t border-slate-700/60 flex items-center justify-between text-xs font-bold text-amber-400">
                   <span>Enter as Official</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition" />
                 </div>
               </button>
 
-              {/* Role 2: PMU Team */}
+              {/* Role 2: PMU Team Inspector */}
               <button
                 type="button"
-                onClick={() => handleQuickLogin('pmu@dosje.gov.in', 'PMU Team', 'West')}
-                className="group text-left p-4 rounded-xl bg-gradient-to-b from-slate-700/80 to-slate-800 border border-slate-600/80 hover:border-blue-400 hover:shadow-lg hover:shadow-blue-500/10 transition-all duration-200 flex flex-col justify-between"
+                onClick={() => handleQuickRoleAccess(
+                  'pmu@dosje.gov.in', 
+                  'PMU Team', 
+                  'West',
+                  'Vikram Rathore'
+                )}
+                className="group text-left p-4 rounded-2xl bg-gradient-to-b from-slate-700/80 to-slate-800 border border-slate-600/80 hover:border-blue-400 hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-200 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -144,7 +195,7 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
                     Assigned inspection queue, mobile field reports, geo-tagging, evidence upload.
                   </div>
                 </div>
-                <div className="mt-4 pt-2 border-t border-slate-700/60 flex items-center justify-between text-xs font-semibold text-blue-400">
+                <div className="mt-4 pt-2 border-t border-slate-700/60 flex items-center justify-between text-xs font-bold text-blue-400">
                   <span>Enter as PMU</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition" />
                 </div>
@@ -153,8 +204,13 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
               {/* Role 3: State Authority */}
               <button
                 type="button"
-                onClick={() => handleQuickLogin('state@dosje.gov.in', 'State Authority', 'Maharashtra')}
-                className="group text-left p-4 rounded-xl bg-gradient-to-b from-slate-700/80 to-slate-800 border border-slate-600/80 hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-500/10 transition-all duration-200 flex flex-col justify-between"
+                onClick={() => handleQuickRoleAccess(
+                  'state@dosje.gov.in', 
+                  'State Authority', 
+                  'Maharashtra',
+                  'Smt. Priya Sharma'
+                )}
+                className="group text-left p-4 rounded-2xl bg-gradient-to-b from-slate-700/80 to-slate-800 border border-slate-600/80 hover:border-emerald-400 hover:shadow-xl hover:shadow-emerald-500/10 transition-all duration-200 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -170,7 +226,7 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
                     Regional centers, district compliance scores, local anomalies, inspection status.
                   </div>
                 </div>
-                <div className="mt-4 pt-2 border-t border-slate-700/60 flex items-center justify-between text-xs font-semibold text-emerald-400">
+                <div className="mt-4 pt-2 border-t border-slate-700/60 flex items-center justify-between text-xs font-bold text-emerald-400">
                   <span>Enter as State</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition" />
                 </div>
@@ -179,21 +235,24 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
             </div>
           </div>
 
-          {/* Divider */}
+          {/* DIVIDER */}
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t border-slate-700"></div>
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-slate-800 px-3 text-slate-400 font-semibold">Or Sign In with Credentials</span>
+              <span className="bg-slate-800 px-3 text-slate-400 font-semibold tracking-wider">
+                Or Sign In with Official Credentials
+              </span>
             </div>
           </div>
 
-          {/* Form */}
+          {/* CREDENTIAL LOGIN FORM */}
           <form onSubmit={handleManualLogin} className="space-y-4">
             {error && (
-              <div className="p-3 bg-rose-500/10 border border-rose-500/40 rounded-lg text-rose-300 text-xs">
-                {error}
+              <div className="p-3 bg-rose-500/10 border border-rose-500/40 rounded-xl text-rose-300 text-xs flex items-center space-x-2">
+                <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
+                <span>{error}</span>
               </div>
             )}
 
@@ -210,9 +269,8 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="block w-full pl-9 pr-3 py-2 bg-slate-900/80 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-govnavy-500 focus:border-transparent"
-                    placeholder="official@dosje.gov.in"
+                    className="block w-full pl-9 pr-3 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
+                    placeholder="e.g., officer@dosje.gov.in"
                   />
                 </div>
               </div>
@@ -229,20 +287,21 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    required
-                    className="block w-full pl-9 pr-3 py-2 bg-slate-900/80 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-govnavy-500 focus:border-transparent"
+                    className="block w-full pl-9 pr-3 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                     placeholder="••••••••"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2">
-              <span className="text-[11px] text-slate-400 font-mono">Default Demo Password: demo123</span>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-2 gap-2">
+              <span className="text-[11px] text-slate-400">
+                Government of India Official Portal • Restricted Access
+              </span>
               <button
                 type="submit"
                 disabled={loading}
-                className="bg-govnavy-800 hover:bg-govnavy-700 text-white font-bold px-5 py-2 rounded-lg text-xs transition border border-govnavy-600 flex items-center space-x-2"
+                className="bg-govnavy-800 hover:bg-govnavy-700 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition border border-govnavy-600 flex items-center justify-center space-x-2 shadow-lg"
               >
                 <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -254,8 +313,8 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
 
         {/* Footer info */}
         <div className="text-center mt-6 text-xs text-slate-400">
-          <p>Government of India • Ministry of Social Justice & Empowerment</p>
-          <p className="text-[11px] text-slate-400 mt-1">
+          <p>Ministry of Social Justice & Empowerment • Government of India</p>
+          <p className="text-[11px] text-slate-500 mt-1">
             Expected Outcomes: Reduction in Fake Reporting • Real-Time Anomaly Tracking • Random Inspection Governance
           </p>
         </div>

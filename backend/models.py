@@ -29,6 +29,11 @@ class Project(Base):
     anomalies = relationship("Anomaly", back_populates="project", cascade="all, delete-orphan")
     vc_sessions = relationship("VCSession", back_populates="project", cascade="all, delete-orphan")
     alerts = relationship("Alert", back_populates="project", cascade="all, delete-orphan")
+    cameras = relationship("Camera", back_populates="project", cascade="all, delete-orphan")
+    monitoring_events = relationship("MonitoringEvent", back_populates="project", cascade="all, delete-orphan")
+    cctv_observations = relationship("CCTVObservation", back_populates="project", cascade="all, delete-orphan")
+    evidence_records = relationship("Evidence", back_populates="project", cascade="all, delete-orphan")
+    beneficiaries = relationship("Beneficiary", back_populates="project", cascade="all, delete-orphan")
 
 
 class PMUTeam(Base):
@@ -132,3 +137,117 @@ class User(Base):
     role = Column(String, nullable=False)                # DoSJE Official, PMU Team, State Authority
     region = Column(String, default="National")          # National, North, West, Maharashtra, etc.
     password_hash = Column(String, default="demo123")
+
+
+class Camera(Base):
+    __tablename__ = "cameras"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    camera_code = Column(String, nullable=False)         # e.g., CAM-01, CAM-02
+    camera_name = Column(String, nullable=False)         # Main Entrance, Activity Hall, Training Center, Dining Area
+    location = Column(String, nullable=False)            # Main Entrance, Activity Hall, Training Center, Dining Area
+    status = Column(String, default="LIVE")              # LIVE, OFFLINE, WARNING
+    detected_person_count = Column(Integer, default=0)
+    last_activity = Column(DateTime, default=datetime.datetime.utcnow)
+    resolution = Column(String, default="1080p Full HD")
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    project = relationship("Project", back_populates="cameras")
+    monitoring_events = relationship("MonitoringEvent", back_populates="camera", cascade="all, delete-orphan")
+    cctv_observations = relationship("CCTVObservation", back_populates="camera", cascade="all, delete-orphan")
+    evidence_records = relationship("Evidence", back_populates="camera", cascade="all, delete-orphan")
+
+
+class MonitoringEvent(Base):
+    __tablename__ = "monitoring_events"
+
+    id = Column(Integer, primary_key=True, index=True)
+    camera_id = Column(Integer, ForeignKey("cameras.id"), nullable=False)
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    event_type = Column(String, nullable=False)          # Activity Started, Headcount Observed, Activity Dropped, No Activity Detected, Camera Offline, Camera Restored
+    detected_person_count = Column(Integer, default=0)
+    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    severity = Column(String, default="Low")             # Low, Medium, High, Critical
+    description = Column(Text, nullable=False)
+
+    camera = relationship("Camera", back_populates="monitoring_events")
+    project = relationship("Project", back_populates="monitoring_events")
+    evidence_records = relationship("Evidence", back_populates="event", cascade="all, delete-orphan")
+
+
+class CCTVObservation(Base):
+    __tablename__ = "cctv_observations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    camera_id = Column(Integer, ForeignKey("cameras.id"), nullable=True)
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    reported_attendance = Column(Integer, nullable=False, default=50)
+    detected_presence = Column(Integer, nullable=False, default=18)
+    discrepancy_percentage = Column(Float, nullable=False, default=0.0)
+    risk_score = Column(Float, default=50.0)             # 0 - 100
+    risk_factors = Column(Text, nullable=True)           # JSON string of breakdown factors
+    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+
+    camera = relationship("Camera", back_populates="cctv_observations")
+    project = relationship("Project", back_populates="cctv_observations")
+
+
+class Evidence(Base):
+    __tablename__ = "evidence"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    camera_id = Column(Integer, ForeignKey("cameras.id"), nullable=True)
+    event_id = Column(Integer, ForeignKey("monitoring_events.id"), nullable=True)
+    evidence_path = Column(String, nullable=False)       # Path/identifier for snapshot
+    thumbnail_data = Column(Text, nullable=True)         # Visual preview metadata / SVG data
+    reason = Column(Text, nullable=False)                # Attendance discrepancy detected, etc.
+    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+
+    project = relationship("Project", back_populates="evidence_records")
+    camera = relationship("Camera", back_populates="evidence_records")
+    event = relationship("MonitoringEvent", back_populates="evidence_records")
+
+
+class Beneficiary(Base):
+    __tablename__ = "beneficiaries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    name = Column(String, nullable=False)
+    gender = Column(String, default="Male")               # Male, Female, Other
+    age = Column(Integer, default=24)
+    aadhaar_hash = Column(String, index=True, nullable=False) # SHA-256 masked hash e.g. AADH-9812-XXXX
+    facial_embedding_hash = Column(String, nullable=True) # 512-d feature vector hash
+    avatar_url = Column(String, default="avatar_01.jpg")
+    category = Column(String, default="SC")               # SC, OBC, Divyangjan, Senior Citizen, EWS
+    scheme_enrolled = Column(String, nullable=False)      # NAPDDR, DDRS, PM-AJAY, Senior Citizen Homes, etc.
+    monthly_subsidy_amount = Column(Float, default=4500.0)# Monthly grant allocated per beneficiary (₹)
+    status = Column(String, default="Active")             # Active, Flagged_Duplicate, Ghost_Record, Suspended
+    enrollment_date = Column(DateTime, default=datetime.datetime.utcnow)
+
+    project = relationship("Project", back_populates="beneficiaries")
+
+
+class BiometricMatch(Base):
+    __tablename__ = "biometric_matches"
+
+    id = Column(Integer, primary_key=True, index=True)
+    primary_beneficiary_id = Column(Integer, ForeignKey("beneficiaries.id"), nullable=False)
+    duplicate_beneficiary_id = Column(Integer, ForeignKey("beneficiaries.id"), nullable=False)
+    primary_project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    duplicate_project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
+    match_type = Column(String, nullable=False)           # Facial Similarity, Biometric Hash Collision, Ghost Pattern
+    similarity_score = Column(Float, nullable=False)      # 0.0 - 100.0% confidence
+    distance_between_centers_km = Column(Float, default=0.0) # Physical distance in KM between the 2 institutes
+    conflicting_punch_time = Column(String, nullable=True)# e.g., "Pune @ 09:15 AM & Mumbai @ 10:30 AM (Same Date)"
+    siphoned_grant_estimate = Column(Float, default=54000.0) # Estimated leakage amount in ₹
+    status = Column(String, default="Flagged")            # Flagged, Confirmed_Fraud, Grant_Frozen, Resolved, Exonerated
+    detected_at = Column(DateTime, default=datetime.datetime.utcnow)
+    notes = Column(Text, nullable=True)
+
+    primary_beneficiary = relationship("Beneficiary", foreign_keys=[primary_beneficiary_id])
+    duplicate_beneficiary = relationship("Beneficiary", foreign_keys=[duplicate_beneficiary_id])
+    primary_project = relationship("Project", foreign_keys=[primary_project_id])
+    duplicate_project = relationship("Project", foreign_keys=[duplicate_project_id])

@@ -320,6 +320,7 @@ export default function AIAnomalyAnalytics({ onNavigate, onAutoAssignProject }) 
             >
               <option value="All">All Anomaly Types</option>
               <option value="Potential Proxy Functioning">Proxy Functioning</option>
+              <option value="Potential Proxy Functioning / CCTV Discrepancy">CCTV Presence Discrepancy</option>
               <option value="Ghost Attendance / Zero Variance">Ghost / Flat Attendance</option>
               <option value="Continuous Compliance Deterioration">Continuous Deterioration</option>
               <option value="Long Inspection Gap">Long Inspection Gap</option>

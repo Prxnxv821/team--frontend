@@ -182,16 +182,28 @@ export default function MobileInspectionReport({
     fetchProjects();
   }, []);
 
+  // Sync preselectedProjectId if passed from other tabs
+  useEffect(() => {
+    if (preselectedProjectId) {
+      setSelectedProjectId(preselectedProjectId);
+    }
+  }, [preselectedProjectId]);
+
+  useEffect(() => {
+    if (projects.length > 0) {
+      const p = projects.find(item => item.id === Number(selectedProjectId)) || projects[0];
+      if (p) {
+        setSelectedProject(p);
+        setGeoLat(p.latitude + 0.0002);
+        setGeoLng(p.longitude - 0.0001);
+        setVerifiedBeneficiaries(p.current_beneficiaries || 40);
+      }
+    }
+  }, [selectedProjectId, projects]);
+
   // Update selected project metadata
   const handleProjectChange = (pid) => {
     setSelectedProjectId(pid);
-    const p = projects.find(item => item.id === Number(pid));
-    if (p) {
-      setSelectedProject(p);
-      setGeoLat(p.latitude + 0.0002);
-      setGeoLng(p.longitude - 0.0001);
-      setVerifiedBeneficiaries(p.current_beneficiaries || 40);
-    }
   };
 
   // REAL GPS Geolocation Acquisition

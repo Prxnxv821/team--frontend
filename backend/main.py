@@ -15,7 +15,10 @@ from routers import (
     inspections,
     analytics,
     demo,
-    blockchain
+    blockchain,
+    cctv,
+    biometrics,
+    copilot
 )
 
 # Ensure uploads directory exists
@@ -28,7 +31,7 @@ seed_database()
 
 app = FastAPI(
     title="DoSJE Smart Monitor API",
-    description="Centralized Real-Time Monitoring, Surprise Inspection & Governance Platform (SIH 2026 - Problem Statement 26095)",
+    description="Centralized Real-Time Monitoring, Surprise Inspection & Governance Platform — Ministry of Social Justice & Empowerment (DoSJE), Government of India",
     version="1.0.0"
 )
 
@@ -47,24 +50,30 @@ app.add_middleware(
 
 # Register API Routers
 app.include_router(auth.router)
+app.include_router(auth.direct_router)
 app.include_router(projects.router)
 app.include_router(assignments.router)
 app.include_router(anomalies.router)
 app.include_router(monitoring.router)
+app.include_router(cctv.router)
+app.include_router(cctv.direct_router)
 app.include_router(vc_verification.router)
 app.include_router(inspections.router)
 app.include_router(analytics.router)
 app.include_router(demo.router)
 app.include_router(blockchain.router)
+app.include_router(biometrics.router)
+app.include_router(biometrics.direct_router)
+app.include_router(copilot.router)
+app.include_router(copilot.direct_router)
 
 @app.get("/")
 def root():
     return {
         "platform": "DoSJE Smart Monitor",
         "tagline": "Monitor. Detect. Verify. Govern.",
-        "ministry": "Ministry of Social Justice & Empowerment (DoSJE)",
-        "event": "Smart India Hackathon (SIH) 2026",
-        "problem_statement": "26095",
+        "ministry": "Ministry of Social Justice & Empowerment (DoSJE), Government of India",
+        "jurisdiction": "National Surveillance & Vigilance Authority",
         "status": "Operational",
         "docs_url": "/docs"
     }

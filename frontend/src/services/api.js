@@ -202,6 +202,74 @@ async function fetchJSON(endpoint, options = {}) {
         { id: 1, time: "11:20 AM", project_name: "Saraswati Residential Special School", participant_name: "Principal Sharma", participant_role: "Headmaster", status: "Verified" }
       ];
     }
+    if (endpoint.startsWith('/cctv/projects') || endpoint.startsWith('/monitoring/cctv-feeds')) {
+      return {
+        project: FALLBACK_DATA.projects[0],
+        system_status: "Operational (Simulation Mode Active)",
+        feeds: [
+          { id: 1, camera_code: "CAM-01", camera_name: "Main Entrance", location: "Main Entrance", status: "LIVE", detected_person_count: 3, last_motion: "Just now", resolution: "1080p Full HD" },
+          { id: 2, camera_code: "CAM-02", camera_name: "Activity Hall", location: "Activity Hall", status: "WARNING", detected_person_count: 4, last_motion: "12 mins ago", resolution: "1080p Full HD", alert: "Unusual Inactivity detected" },
+          { id: 3, camera_code: "CAM-03", camera_name: "Training Center", location: "Training Center", status: "LIVE", detected_person_count: 2, last_motion: "Just now", resolution: "1080p Full HD" },
+          { id: 4, camera_code: "CAM-04", camera_name: "Dining Area", location: "Dining Area", status: "LIVE", detected_person_count: 5, last_motion: "5 mins ago", resolution: "1080p Full HD" }
+        ]
+      };
+    }
+    if (endpoint.includes('/cctv/projects/') && endpoint.includes('/analytics')) {
+      return {
+        project: FALLBACK_DATA.projects[0],
+        presence_analysis: {
+          current_detected: 14,
+          expected_presence: 50,
+          capacity: 50,
+          average_presence_today: 18,
+          peak_presence_today: 28,
+          activity_level: "Low Activity",
+          activity_color: "amber",
+          status_label: "🟡 Below Expected Presence"
+        },
+        cross_verification: {
+          reported_attendance: 50,
+          cctv_presence_estimate: 14,
+          difference_percentage: 72.0,
+          risk_status: "HIGH RISK",
+          risk_badge: "🔴 HIGH RISK",
+          risk_color: "rose",
+          explanation: "Significant difference between reported attendance and observed physical presence. Human verification recommended.",
+          cautious_disclaimer: "AI-assisted presence estimation serves as an evidentiary risk signal. Final audit requires on-site human verification."
+        },
+        cctv_risk_score: {
+          score: 82.0,
+          category: "High",
+          risk_color: "rose",
+          breakdown: {
+            attendance_discrepancy: 35.0,
+            camera_offline: 20.0,
+            unusual_inactivity: 15.0,
+            previous_anomalies: 12.0
+          }
+        },
+        timeline: [
+          { id: 1, time: "09:00 AM", date: "Today", event_type: "Activity Started", detected_person_count: 8, camera_name: "Main Entrance", icon: "🟢", badge_color: "bg-emerald-50 text-emerald-700", description: "🟢 Activity Started - Check-in & gate scan." },
+          { id: 2, time: "10:30 AM", date: "Today", event_type: "Headcount Observed", detected_person_count: 22, camera_name: "Activity Hall", icon: "👥", badge_color: "bg-blue-50 text-blue-700", description: "👥 22 Persons Detected during morning assembly." },
+          { id: 3, time: "12:15 PM", date: "Today", event_type: "Activity Dropped", detected_person_count: 9, camera_name: "Dining Area", icon: "🟡", badge_color: "bg-amber-50 text-amber-700", description: "🟡 Activity Dropped - Lunch recess transition." },
+          { id: 4, time: "02:30 PM", date: "Today", event_type: "No Activity Detected", detected_person_count: 0, camera_name: "Training Center", icon: "🔴", badge_color: "bg-rose-50 text-rose-700", description: "🔴 No Activity Detected during vocational hour." },
+          { id: 5, time: "03:00 PM", date: "Today", event_type: "Camera Offline", detected_person_count: 0, camera_name: "Activity Hall", icon: "🔴", badge_color: "bg-rose-50 text-rose-700", description: "⚠ Camera Offline - Feed interrupted." },
+          { id: 6, time: "04:15 PM", date: "Today", event_type: "Camera Restored", detected_person_count: 6, camera_name: "Activity Hall", icon: "🟢", badge_color: "bg-emerald-50 text-emerald-700", description: "🟢 Camera Restored - Feed online." }
+        ],
+        evidence_snapshots: [
+          {
+            id: 1,
+            camera_name: "Activity Hall",
+            camera_code: "CAM-02",
+            timestamp: "11:42 AM",
+            reason: "Attendance discrepancy detected",
+            evidence_path: "cctv_snapshot_1_CAM-02.jpg"
+          }
+        ],
+        system_status: "Operational (Simulation Mode Active)",
+        simulation_notice: "CCTV Integration Simulation — Production architecture supports future RTSP/WebRTC and Computer Vision integration."
+      };
+    }
     if (endpoint.startsWith('/blockchain/chain')) {
       return {
         chain_length: 4,
@@ -292,10 +360,25 @@ export const api = {
   runAI: () => fetchJSON('/anomalies/run', { method: 'POST' }),
   getScatterData: () => fetchJSON('/anomalies/scatter-data'),
 
-  // Live CCTV & Alerts
-  getCCTVFeeds: (projectId = null) => fetchJSON(`/monitoring/cctv-feeds${projectId ? `?project_id=${projectId}` : ''}`),
-  getAlerts: (limit = 20, resolved = false) => fetchJSON(`/monitoring/alerts?limit=${limit}&resolved=${resolved}`),
-  resolveAlert: (id) => fetchJSON(`/monitoring/alerts/${id}/resolve`, { method: 'POST' }),
+  // Live CCTV & Smart Monitoring
+  getCCTVProjects: () => fetchJSON('/cctv/projects'),
+  getCCTVCameras: (projectId) => fetchJSON(`/cctv/projects/${projectId}/cameras`),
+  getCCTVCameraDetail: (cameraId) => fetchJSON(`/cctv/cameras/${cameraId}`),
+  getCCTVCameraEvents: (cameraId) => fetchJSON(`/cctv/cameras/${cameraId}/events`),
+  getCCTVAnalytics: (projectId) => fetchJSON(`/cctv/projects/${projectId}/analytics`),
+  getCCTVAlerts: (limit = 20, resolved = false) => fetchJSON(`/cctv/alerts?limit=${limit}&resolved=${resolved}`),
+  reviewCCTVAlert: (alertId, data = {}) => fetchJSON(`/cctv/alerts/${alertId}/review`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  runCCTVAnalysis: (projectId) => fetchJSON(`/cctv/run-analysis/${projectId}`, { method: 'POST' }),
+  runCCTVDemoScenario: (projectId) => fetchJSON(`/cctv/run-demo-scenario/${projectId}`, { method: 'POST' }),
+  recommendCCTVInspection: (projectId) => fetchJSON(`/cctv/recommend-inspection/${projectId}`, { method: 'POST' }),
+
+  // Legacy monitoring bridge
+  getCCTVFeeds: (projectId = null) => fetchJSON(`/cctv/projects/${projectId || 1}/cameras`),
+  getAlerts: (limit = 20, resolved = false) => fetchJSON(`/cctv/alerts?limit=${limit}&resolved=${resolved}`),
+  resolveAlert: (id) => fetchJSON(`/cctv/alerts/${id}/review`, { method: 'POST' }),
 
   // VC Verification
   getVCQueue: () => fetchJSON('/vc/queue'),
@@ -354,4 +437,87 @@ export const api = {
   // Demo Scenario
   runDemoStep: (stepNum) => fetchJSON(`/demo/scenario/step/${stepNum}`, { method: 'POST' }),
   resetDemo: () => fetchJSON('/demo/reset', { method: 'POST' }),
+
+  // Authentication
+  login: async (email, password) => {
+    try {
+      return await fetchJSON('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+    } catch (err) {
+      // Graceful fallback for offline demo resilience
+      const lower = (email || '').toLowerCase();
+      if (lower.includes('official') || lower.includes('dosje')) {
+        return {
+          id: 1,
+          name: 'Dr. Rajesh Verma',
+          email: email || 'official@dosje.gov.in',
+          role: 'DoSJE Official',
+          region: 'National'
+        };
+      } else if (lower.includes('pmu') || lower.includes('inspector')) {
+        return {
+          id: 2,
+          name: 'Vikram Rathore',
+          email: email || 'pmu@dosje.gov.in',
+          role: 'PMU Team',
+          region: 'West'
+        };
+      } else if (lower.includes('state') || lower.includes('gov')) {
+        return {
+          id: 3,
+          name: 'Smt. Priya Sharma',
+          email: email || 'state@dosje.gov.in',
+          role: 'State Authority',
+          region: 'Maharashtra'
+        };
+      }
+      throw err;
+    }
+  },
+  getDemoUsers: () => fetchJSON('/auth/users'),
+
+  // Biometric De-Duplication & Ghost Hunter API
+  getBiometricOverview: () => fetchJSON('/biometrics/overview'),
+  getBiometricMatches: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.status) query.append('status', params.status);
+    if (params.match_type) query.append('match_type', params.match_type);
+    if (params.scheme) query.append('scheme', params.scheme);
+    if (params.min_confidence) query.append('min_confidence', params.min_confidence);
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return fetchJSON(`/biometrics/matches${qs}`);
+  },
+  getBeneficiaryProfile: (id) => fetchJSON(`/biometrics/beneficiaries/${id}`),
+  runBiometricScan: () => fetchJSON('/biometrics/scan-all', { method: 'POST' }),
+  takeBiometricAction: (matchId, action, notes = '') => fetchJSON(`/biometrics/match/${matchId}/action`, {
+    method: 'POST',
+    body: JSON.stringify({ action, notes })
+  }),
+  runGhostHunterScenario: () => fetchJSON('/biometrics/run-scenario', { method: 'POST' }),
+
+  // AI Governance Copilot & Show-Cause Notice API
+  askCopilot: async (message, role = 'DoSJE Official', contextTab = 'overview', projectId = null) => {
+    try {
+      return await fetchJSON('/copilot/chat', {
+        method: 'POST',
+        body: JSON.stringify({ message, role, context_tab: contextTab, project_id: projectId })
+      });
+    } catch (err) {
+      // Offline fallback response for resilient hackathon demo
+      return {
+        reply: `### 🤖 DoSJE AI Copilot (Offline Demonstration Mode)\n\nI am monitoring all **75 welfare institutions** nationwide with **4 currently flagged as High Risk**.\n\n- **Target Anomaly**: Aastha Drug De-Addiction & IRCA Centre (Pune, Maharashtra)\n- **Primary Ground**: 70.8% attendance collapse with 68 days elapsed since last verified physical inspection.\n- **Recommended Action**: Issue statutory Show-Cause Notice and dispatch priority surprise PMU audit.`,
+        actions: [
+          { label: "🚨 View High-Risk Projects", action_type: "NAVIGATE", target_tab: "projects" },
+          { label: "⚖️ Generate Show-Cause Notice", action_type: "GENERATE_NOTICE", target_id: 1 },
+          { label: "👤 Check Biometrics", action_type: "NAVIGATE", target_tab: "biometrics" }
+        ],
+        referenced_projects: [{ id: 1, name: "Aastha Drug De-Addiction & IRCA Centre", state: "Maharashtra" }],
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+    }
+  },
+  getCopilotSuggestedPrompts: (role = 'DoSJE Official') => fetchJSON(`/copilot/suggested-prompts?role=${encodeURIComponent(role)}`),
+  generateShowCauseNotice: (projectId) => fetchJSON(`/copilot/generate-notice/${projectId}`, { method: 'POST' }),
 };

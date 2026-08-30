@@ -2,7 +2,10 @@ import datetime
 import random
 from sqlalchemy.orm import Session
 from database import Base, engine, SessionLocal
-from models import Project, PMUTeam, Inspection, AttendanceLog, Anomaly, VCSession, Alert, User
+from models import (
+    Project, PMUTeam, Inspection, AttendanceLog, Anomaly, VCSession, Alert, User,
+    Camera, MonitoringEvent, CCTVObservation, Evidence, Beneficiary, BiometricMatch
+)
 from ai_engine import run_isolation_forest_pipeline
 
 INDIAN_STATES_DATA = [
@@ -47,9 +50,13 @@ def seed_database():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
 
-    # Check if already seeded
+    # Check if already seeded with projects, but ensure CCTV & Biometrics are populated
     if db.query(Project).count() >= 70:
-        print("Database already populated with realistic dataset.")
+        print("Projects already populated. Checking CCTV & Biometric telemetry...")
+        if db.query(Camera).count() == 0:
+            seed_cctv_telemetry(db)
+        if db.query(Beneficiary).count() == 0:
+            seed_beneficiary_biometrics(db)
         db.close()
         return
 
@@ -350,7 +357,586 @@ def seed_database():
     run_isolation_forest_pipeline(db)
     print("Initial Isolation Forest Anomaly Detection finished successfully.")
 
+    # 10. Seed CCTV Telemetry
+    seed_cctv_telemetry(db)
+
     db.close()
+
+
+def seed_cctv_telemetry(db: Session):
+    """
+    Seeds 4 cameras per project, historical monitoring events, CCTV presence observations,
+    evidence snapshots, and automated CCTV alerts.
+    """
+    projects = db.query(Project).all()
+    if not projects:
+        return
+
+    print(f"Seeding CCTV surveillance infrastructure across {len(projects)} facilities...")
+    now = datetime.datetime.utcnow()
+
+    camera_templates = [
+        {"code": "CAM-01", "name": "Main Entrance", "location": "Main Entrance"},
+        {"code": "CAM-02", "name": "Activity Hall", "location": "Activity Hall"},
+        {"code": "CAM-03", "name": "Training Center", "location": "Training Center"},
+        {"code": "CAM-04", "name": "Dining Area", "location": "Dining Area"},
+    ]
+
+    all_cameras = []
+    all_events = []
+    all_observations = []
+    all_evidence = []
+    all_cctv_alerts = []
+
+    for proj in projects:
+        is_high_risk = proj.risk_category == "High" or proj.id in [1, 2, 3, 4]
+        
+        # 1. Create 4 Cameras
+        proj_cameras = []
+        for i, t in enumerate(camera_templates):
+            # Calculate simulated person count per camera
+            if is_high_risk:
+                # Discrepancy case: Very few people detected in core zones
+                if t["code"] == "CAM-01":
+                    p_count = random.randint(2, 4)
+                    cam_status = "LIVE"
+                elif t["code"] == "CAM-02":
+                    p_count = random.randint(3, 7)
+                    cam_status = "WARNING" if proj.id == 1 else "LIVE"
+                elif t["code"] == "CAM-03":
+                    p_count = random.randint(0, 4)
+                    cam_status = "LIVE"
+                else: # CAM-04
+                    p_count = random.randint(1, 3)
+                    cam_status = "OFFLINE" if proj.id == 3 else "LIVE"
+            else:
+                # Normal healthy facility
+                if t["code"] == "CAM-01":
+                    p_count = random.randint(4, 9)
+                elif t["code"] == "CAM-02":
+                    p_count = int(proj.current_beneficiaries * 0.4)
+                elif t["code"] == "CAM-03":
+                    p_count = int(proj.current_beneficiaries * 0.35)
+                else:
+                    p_count = int(proj.current_beneficiaries * 0.2)
+                cam_status = "LIVE"
+
+            cam = Camera(
+                project_id=proj.id,
+                camera_code=t["code"],
+                camera_name=t["name"],
+                location=t["location"],
+                status=cam_status,
+                detected_person_count=max(0, p_count),
+                last_activity=now - datetime.timedelta(minutes=random.randint(1, 20)),
+                resolution="1080p Full HD",
+                created_at=proj.created_at
+            )
+            db.add(cam)
+            db.commit()
+            db.refresh(cam)
+            proj_cameras.append(cam)
+
+        # Total detected presence across cameras (active concurrent presence)
+        total_presence = sum(c.detected_person_count for c in proj_cameras)
+        reported = proj.current_beneficiaries or proj.capacity
+        
+        # Discrepancy %
+        discrepancy = round(max(0.0, ((reported - total_presence) / max(1, reported)) * 100.0), 1)
+
+        # CCTV Risk Score
+        if is_high_risk or discrepancy > 50.0:
+            mismatch_factor = min(35.0, discrepancy * 0.45)
+            offline_factor = 20.0 if any(c.status == "OFFLINE" for c in proj_cameras) else 0.0
+            inactivity_factor = 15.0 if any(c.detected_person_count == 0 for c in proj_cameras) else 5.0
+            anomaly_factor = 14.0
+            cctv_risk_score = round(min(100.0, mismatch_factor + offline_factor + inactivity_factor + anomaly_factor + 10.0), 1)
+        else:
+            cctv_risk_score = round(random.uniform(10.0, 28.0), 1)
+
+        risk_factors_json = str({
+            "attendance_discrepancy": round(discrepancy * 0.45, 1),
+            "camera_offline": 20 if any(c.status == "OFFLINE" for c in proj_cameras) else 0,
+            "unusual_inactivity": 15 if any(c.detected_person_count == 0 for c in proj_cameras) else 0,
+            "previous_anomalies": 12 if is_high_risk else 0
+        })
+
+        # 2. CCTVObservation
+        obs = CCTVObservation(
+            camera_id=proj_cameras[1].id, # Activity hall as primary reference
+            project_id=proj.id,
+            reported_attendance=reported,
+            detected_presence=total_presence,
+            discrepancy_percentage=discrepancy,
+            risk_score=cctv_risk_score,
+            risk_factors=risk_factors_json,
+            timestamp=now
+        )
+        db.add(obs)
+
+        # 3. Chronological Monitoring Events for Timeline
+        timeline_events = [
+            (9, 0, "Activity Started", "Low", "🟢 Morning check-in & biometric attendance stream initialized.", proj_cameras[0]),
+            (10, 30, "Headcount Observed", "Low", f"👥 Morning vocational batch active ({int(total_presence * 0.9)} persons detected).", proj_cameras[2]),
+            (12, 15, "Activity Dropped", "Medium" if is_high_risk else "Low", "🟡 Midday meal transition: Hall movement shifted to dining area.", proj_cameras[3]),
+            (14, 30, "No Activity Detected" if is_high_risk else "Headcount Observed", "High" if is_high_risk else "Low", "🔴 Sudden drop: 0 motion detected during scheduled post-lunch session." if is_high_risk else "🟢 Afternoon vocational evaluation in progress.", proj_cameras[1]),
+            (15, 0, "Camera Offline" if is_high_risk and proj.id == 3 else "Headcount Observed", "Critical" if is_high_risk and proj.id == 3 else "Low", "⚠ Feed disconnected: Offline telemetry logged." if is_high_risk and proj.id == 3 else "🟢 Continuous surveillance stream nominal.", proj_cameras[3]),
+            (16, 15, "Camera Restored" if is_high_risk and proj.id == 3 else "Activity Started", "Low", "🟢 Signal restored & AI re-synced." if is_high_risk and proj.id == 3 else "🟢 Evening recreational batch commencing.", proj_cameras[0]),
+        ]
+
+        for h, m, ev_type, sev, desc, cam_ref in timeline_events:
+            ev_time = now.replace(hour=h, minute=m, second=0, microsecond=0)
+            if ev_time > now:
+                ev_time = ev_time - datetime.timedelta(days=1)
+            
+            ev = MonitoringEvent(
+                camera_id=cam_ref.id,
+                project_id=proj.id,
+                event_type=ev_type,
+                detected_person_count=cam_ref.detected_person_count,
+                timestamp=ev_time,
+                severity=sev,
+                description=desc
+            )
+            db.add(ev)
+            db.commit()
+            db.refresh(ev)
+
+            # 4. Evidence Snapshot for high risk
+            if is_high_risk and ev_type in ["No Activity Detected", "Activity Dropped", "Camera Offline"] and len(all_evidence) < 15:
+                ev_rec = Evidence(
+                    project_id=proj.id,
+                    camera_id=cam_ref.id,
+                    event_id=ev.id,
+                    evidence_path=f"cctv_snapshot_{proj.id}_{cam_ref.camera_code}.jpg",
+                    thumbnail_data=f"{cam_ref.camera_name} - Discrepancy observed at {ev_time.strftime('%I:%M %p')}",
+                    reason=f"Significant attendance discrepancy: {discrepancy}% gap between reported ({reported}) and detected presence ({total_presence}).",
+                    timestamp=ev_time
+                )
+                db.add(ev_rec)
+
+        # 5. Seed Real Alerts for High Risk Projects
+        if is_high_risk and discrepancy > 40.0:
+            cctv_alert = Alert(
+                project_id=proj.id,
+                alert_type="Significant Attendance Discrepancy",
+                severity="Critical",
+                message=f"CCTV AI cross-verification detected {discrepancy}% discrepancy at {proj.name}: Reported {reported} beneficiaries vs {total_presence} observed in physical zones.",
+                created_at=now - datetime.timedelta(hours=random.randint(1, 4)),
+                resolved=False
+            )
+            db.add(cctv_alert)
+
+    db.commit()
+    print("CCTV surveillance seeding complete.")
+
+
+def seed_beneficiary_biometrics(db: Session):
+    """
+    Seeds comprehensive beneficiary biometric profiles across all 75 centers,
+    including 16 intentional cross-center duplicate collisions (Ghost Beneficiaries / Multi-Center Fraud).
+    """
+    print("Seeding beneficiary biometrics & cross-institute duplicate clusters...")
+
+    first_names_m = ["Rahul", "Suresh", "Amitabh", "Ramesh", "Deepak", "Manoj", "Vikas", "Rajesh", "Arun", "Sanjay", "Santosh", "Vijay", "Dinesh", "Alok", "Prakash", "Girish", "Pradeep", "Harish"]
+    first_names_f = ["Pooja", "Sunita", "Anjali", "Kavita", "Priya", "Suman", "Geeta", "Neetu", "Rekha", "Meena", "Anita", "Savita", "Rashmi", "Shobha", "Vandana", "Lata", "Usha", "Mamta"]
+    last_names = ["Verma", "Sharma", "Patel", "Rao", "Sen", "Kumari", "Gupta", "Singh", "Yadav", "Devi", "Das", "Joshi", "Mishra", "Patil", "Nair", "Reddy", "Choudhury", "Bose", "Pawar", "Ghosh"]
+
+    categories = ["SC", "OBC", "Divyangjan", "Senior Citizen", "EWS", "Transgender"]
+
+    all_projects = db.query(Project).all()
+    if not all_projects:
+        print("No projects found to seed beneficiaries.")
+        return
+
+    # 1. Seed general beneficiaries per project
+    beneficiaries_by_proj = {}
+    total_seeded = 0
+
+    for proj in all_projects:
+        proj_bens = []
+        target_count = min(proj.current_beneficiaries, random.randint(25, 45))
+        
+        subsidy = 4500.0
+        if proj.scheme in ["NAPDDR", "DDRS", "Senior Citizen Homes"]:
+            subsidy = 5000.0
+        elif proj.scheme in ["SMILE", "SRESHTA"]:
+            subsidy = 5500.0
+        elif proj.scheme in ["PM-AJAY", "PM-DAKSH", "SHREYAS"]:
+            subsidy = 3800.0
+
+        for i in range(target_count):
+            gender = "Male" if random.random() > 0.45 else "Female"
+            fn = random.choice(first_names_m) if gender == "Male" else random.choice(first_names_f)
+            ln = random.choice(last_names)
+            name = f"{fn} {ln}"
+            age = random.randint(18, 68) if proj.scheme != "Senior Citizen Homes" else random.randint(62, 85)
+            cat = random.choice(categories)
+
+            # Generate realistic masked Aadhaar hash and 512-d feature vector token
+            aadhaar_suffix = f"{random.randint(1000, 9999)}"
+            aadhaar_hash = f"AADH-XXXX-XXXX-{aadhaar_suffix}"
+            face_token = f"FACE-VEC-512D-{random.randint(100000, 999999):06X}"
+
+            avatar = f"avatar_{(total_seeded % 12) + 1}.jpg"
+
+            ben = Beneficiary(
+                project_id=proj.id,
+                name=name,
+                gender=gender,
+                age=age,
+                aadhaar_hash=aadhaar_hash,
+                facial_embedding_hash=face_token,
+                avatar_url=avatar,
+                category=cat,
+                scheme_enrolled=proj.scheme,
+                monthly_subsidy_amount=subsidy,
+                status="Active",
+                enrollment_date=datetime.datetime.utcnow() - datetime.timedelta(days=random.randint(30, 365))
+            )
+            db.add(ben)
+            proj_bens.append(ben)
+            total_seeded += 1
+
+        db.commit()
+        for b in proj_bens:
+            db.refresh(b)
+        beneficiaries_by_proj[proj.id] = proj_bens
+
+    print(f"Seeded {total_seeded} distinct beneficiary biometric records across {len(all_projects)} centers.")
+
+    # 2. Seed 16 Deliberate Cross-Center Duplicate Collisions (Ghost Beneficiaries / Double Grants)
+    duplicate_scenarios = [
+        {
+            "name": "Rahul Kumar Verma",
+            "gender": "Male",
+            "age": 28,
+            "category": "SC",
+            "aadhaar": "AADH-XXXX-XXXX-9812",
+            "face_token": "FACE-VEC-512D-A49F12",
+            "p1_idx": 0, "p2_idx": 1, # e.g. UP / Maharashtra centers
+            "match_type": "Facial Similarity",
+            "similarity": 98.8,
+            "distance_km": 148.0,
+            "punch_time": "Center A @ 09:15 AM & Center B @ 10:30 AM (Same Date - 148 km apart)",
+            "months_leakage": 12,
+            "notes": "Simultaneous enrollment in NAPDDR Rehab & PM-AJAY Skill Center. Impossible physical transit in 75 mins."
+        },
+        {
+            "name": "Pooja Devi Sharma",
+            "gender": "Female",
+            "age": 34,
+            "category": "Divyangjan",
+            "aadhaar": "AADH-XXXX-XXXX-4521",
+            "face_token": "FACE-VEC-512D-E831BC",
+            "p1_idx": 2, "p2_idx": 3,
+            "match_type": "Biometric Hash Collision",
+            "similarity": 99.4,
+            "distance_km": 72.5,
+            "punch_time": "Lucknow DDRS @ 08:50 AM & Kanpur PM-AJAY @ 09:40 AM (Same Date)",
+            "months_leakage": 14,
+            "notes": "Identical biometric fingerprint token registered at two NGO facilities under separate scheme codes."
+        },
+        {
+            "name": "Suresh Chandra Patel",
+            "gender": "Male",
+            "age": 42,
+            "category": "OBC",
+            "aadhaar": "AADH-XXXX-XXXX-7734",
+            "face_token": "FACE-VEC-512D-910DAF",
+            "p1_idx": 4, "p2_idx": 5,
+            "match_type": "Ghost Record Pattern",
+            "similarity": 97.2,
+            "distance_km": 240.0,
+            "punch_time": "Jaipur Home @ 09:00 AM & Kota Workshop @ 11:15 AM (Same Date)",
+            "months_leakage": 18,
+            "notes": "Paper roster entry with synthetic biometric token generated to siphon quarterly maintenance subsidies."
+        },
+        {
+            "name": "Sunita Ramesh Rao",
+            "gender": "Female",
+            "age": 67,
+            "category": "Senior Citizen",
+            "aadhaar": "AADH-XXXX-XXXX-3319",
+            "face_token": "FACE-VEC-512D-4B29C1",
+            "p1_idx": 6, "p2_idx": 7,
+            "match_type": "Facial Similarity",
+            "similarity": 96.9,
+            "distance_km": 140.0,
+            "punch_time": "Bengaluru Senior Home @ 07:30 AM & Mysuru Vayo Care @ 09:00 AM",
+            "months_leakage": 9,
+            "notes": "Senior citizen registered under two state district old age care schemes simultaneously."
+        },
+        {
+            "name": "Amitabh Sen",
+            "gender": "Male",
+            "age": 29,
+            "category": "SC",
+            "aadhaar": "AADH-XXXX-XXXX-6102",
+            "face_token": "FACE-VEC-512D-77CC83",
+            "p1_idx": 8, "p2_idx": 9,
+            "match_type": "Biometric Hash Collision",
+            "similarity": 99.1,
+            "distance_km": 18.0,
+            "punch_time": "Kolkata Rehab @ 10:00 AM & Howrah Skill Hub @ 10:45 AM",
+            "months_leakage": 11,
+            "notes": "Dual stipend claimed across Kolkata municipal boundaries."
+        },
+        {
+            "name": "Anjali Kumari",
+            "gender": "Female",
+            "age": 22,
+            "category": "SC",
+            "aadhaar": "AADH-XXXX-XXXX-8820",
+            "face_token": "FACE-VEC-512D-318FA0",
+            "p1_idx": 10, "p2_idx": 11,
+            "match_type": "Facial Similarity",
+            "similarity": 98.4,
+            "distance_km": 102.0,
+            "punch_time": "Patna Divyang Center @ 09:30 AM & Gaya Livelihood @ 11:00 AM",
+            "months_leakage": 16,
+            "notes": "Facial feature vector 512-d cosine similarity 0.984 with conflicting bi-weekly presence logs."
+        },
+        {
+            "name": "Deepak Prakash Joshi",
+            "gender": "Male",
+            "age": 26,
+            "category": "SC",
+            "aadhaar": "AADH-XXXX-XXXX-1943",
+            "face_token": "FACE-VEC-512D-998811",
+            "p1_idx": 12, "p2_idx": 13,
+            "match_type": "Ghost Record Pattern",
+            "similarity": 95.8,
+            "distance_km": 190.0,
+            "punch_time": "Bhopal Center @ 09:00 AM & Indore Skill Hub @ 10:30 AM",
+            "months_leakage": 8,
+            "notes": "Ghost beneficiary record identified through stationary CCTV absence logs."
+        },
+        {
+            "name": "Kavita Santosh Nair",
+            "gender": "Female",
+            "age": 31,
+            "category": "OBC",
+            "aadhaar": "AADH-XXXX-XXXX-5527",
+            "face_token": "FACE-VEC-512D-12A45C",
+            "p1_idx": 14, "p2_idx": 15,
+            "match_type": "Facial Similarity",
+            "similarity": 97.6,
+            "distance_km": 135.0,
+            "punch_time": "Chennai Shelter @ 08:45 AM & Vellore Training @ 10:15 AM",
+            "months_leakage": 13,
+            "notes": "SMILE scheme rehabilitation stipend double claimed."
+        },
+        {
+            "name": "Manoj Kumar Yadav",
+            "gender": "Male",
+            "age": 38,
+            "category": "OBC",
+            "aadhaar": "AADH-XXXX-XXXX-9021",
+            "face_token": "FACE-VEC-512D-882200",
+            "p1_idx": 16, "p2_idx": 17,
+            "match_type": "Biometric Hash Collision",
+            "similarity": 99.6,
+            "distance_km": 210.0,
+            "punch_time": "Ahmedabad Center @ 09:20 AM & Rajkot Center @ 11:00 AM",
+            "months_leakage": 15,
+            "notes": "Exact Aadhaar hash collision across 2 district grant lists."
+        },
+        {
+            "name": "Priya Vikram Patil",
+            "gender": "Female",
+            "age": 27,
+            "category": "SC",
+            "aadhaar": "AADH-XXXX-XXXX-6612",
+            "face_token": "FACE-VEC-512D-55DDEE",
+            "p1_idx": 18, "p2_idx": 19,
+            "match_type": "Facial Similarity",
+            "similarity": 98.1,
+            "distance_km": 165.0,
+            "punch_time": "Nagpur IRCA @ 09:10 AM & Amravati Center @ 10:40 AM",
+            "months_leakage": 10,
+            "notes": "High facial embedding match across adjacent Maharashtra districts."
+        },
+        {
+            "name": "Vikas Sunder Reddy",
+            "gender": "Male",
+            "age": 33,
+            "category": "EWS",
+            "aadhaar": "AADH-XXXX-XXXX-4490",
+            "face_token": "FACE-VEC-512D-33AA99",
+            "p1_idx": 20, "p2_idx": 21,
+            "match_type": "Ghost Record Pattern",
+            "similarity": 96.3,
+            "distance_km": 145.0,
+            "punch_time": "Hyderabad Center @ 09:30 AM & Warangal Center @ 11:15 AM",
+            "months_leakage": 12,
+            "notes": "PM-DAKSH training stipend duplicate registration."
+        },
+        {
+            "name": "Suman Devi Das",
+            "gender": "Female",
+            "age": 25,
+            "category": "SC",
+            "aadhaar": "AADH-XXXX-XXXX-8114",
+            "face_token": "FACE-VEC-512D-772211",
+            "p1_idx": 22, "p2_idx": 23,
+            "match_type": "Facial Similarity",
+            "similarity": 97.9,
+            "distance_km": 178.0,
+            "punch_time": "Guwahati Center @ 09:00 AM & Nagaon Center @ 10:45 AM",
+            "months_leakage": 14,
+            "notes": "Double enrollment across North-East zonal centers."
+        },
+        {
+            "name": "Rajesh Bipul Choudhury",
+            "gender": "Male",
+            "age": 45,
+            "category": "Divyangjan",
+            "aadhaar": "AADH-XXXX-XXXX-3728",
+            "face_token": "FACE-VEC-512D-665544",
+            "p1_idx": 24, "p2_idx": 25,
+            "match_type": "Biometric Hash Collision",
+            "similarity": 99.2,
+            "distance_km": 95.0,
+            "punch_time": "Ludhiana Center @ 09:15 AM & Jalandhar Center @ 10:15 AM",
+            "months_leakage": 9,
+            "notes": "DDRS special education grant claimed concurrently."
+        },
+        {
+            "name": "Geeta Ramesh Pawar",
+            "gender": "Female",
+            "age": 39,
+            "category": "SC",
+            "aadhaar": "AADH-XXXX-XXXX-5091",
+            "face_token": "FACE-VEC-512D-119933",
+            "p1_idx": 26, "p2_idx": 27,
+            "match_type": "Facial Similarity",
+            "similarity": 98.7,
+            "distance_km": 120.0,
+            "punch_time": "Nashik Center @ 08:50 AM & Aurangabad Center @ 10:20 AM",
+            "months_leakage": 17,
+            "notes": "SHREYAS coaching stipend double billed."
+        },
+        {
+            "name": "Arun Kumar Mishra",
+            "gender": "Male",
+            "age": 51,
+            "category": "Senior Citizen",
+            "aadhaar": "AADH-XXXX-XXXX-2283",
+            "face_token": "FACE-VEC-512D-884411",
+            "p1_idx": 28, "p2_idx": 29,
+            "match_type": "Ghost Record Pattern",
+            "similarity": 96.7,
+            "distance_km": 80.0,
+            "punch_time": "Varanasi Home @ 09:00 AM & Prayagraj Home @ 10:10 AM",
+            "months_leakage": 11,
+            "notes": "Simultaneous old age maintenance allowance draw."
+        },
+        {
+            "name": "Neetu Sunder Ghosh",
+            "gender": "Female",
+            "age": 29,
+            "category": "Transgender",
+            "aadhaar": "AADH-XXXX-XXXX-9942",
+            "face_token": "FACE-VEC-512D-225577",
+            "p1_idx": 30, "p2_idx": 31,
+            "match_type": "Biometric Hash Collision",
+            "similarity": 99.5,
+            "distance_km": 110.0,
+            "punch_time": "Asansol Shelter @ 09:10 AM & Durgapur Center @ 10:15 AM",
+            "months_leakage": 15,
+            "notes": "SMILE rehabilitation grant claimed across two municipal shelters."
+        }
+    ]
+
+    match_count = 0
+    total_leakage_prevented = 0.0
+
+    for idx, sc in enumerate(duplicate_scenarios):
+        p1 = all_projects[sc["p1_idx"] % len(all_projects)]
+        p2 = all_projects[sc["p2_idx"] % len(all_projects)]
+        if p1.id == p2.id:
+            p2 = all_projects[(sc["p2_idx"] + 1) % len(all_projects)]
+
+        subsidy = 4800.0
+        leakage = subsidy * sc["months_leakage"] * 2 # Both centers siphoned
+        total_leakage_prevented += leakage
+
+        # Create Primary Beneficiary in Center 1
+        ben_p1 = Beneficiary(
+            project_id=p1.id,
+            name=sc["name"],
+            gender=sc["gender"],
+            age=sc["age"],
+            aadhaar_hash=sc["aadhaar"],
+            facial_embedding_hash=sc["face_token"],
+            avatar_url=f"avatar_{(idx % 12) + 1}.jpg",
+            category=sc["category"],
+            scheme_enrolled=p1.scheme,
+            monthly_subsidy_amount=subsidy,
+            status="Flagged_Duplicate",
+            enrollment_date=datetime.datetime.utcnow() - datetime.timedelta(days=sc["months_leakage"] * 30)
+        )
+        db.add(ben_p1)
+
+        # Create Duplicate Beneficiary in Center 2
+        ben_p2 = Beneficiary(
+            project_id=p2.id,
+            name=sc["name"],
+            gender=sc["gender"],
+            age=sc["age"],
+            aadhaar_hash=sc["aadhaar"],
+            facial_embedding_hash=sc["face_token"],
+            avatar_url=f"avatar_{(idx % 12) + 1}.jpg",
+            category=sc["category"],
+            scheme_enrolled=p2.scheme,
+            monthly_subsidy_amount=subsidy,
+            status="Flagged_Duplicate",
+            enrollment_date=datetime.datetime.utcnow() - datetime.timedelta(days=sc["months_leakage"] * 28)
+        )
+        db.add(ben_p2)
+        db.commit()
+        db.refresh(ben_p1)
+        db.refresh(ben_p2)
+
+        # Create BiometricMatch record
+        match = BiometricMatch(
+            primary_beneficiary_id=ben_p1.id,
+            duplicate_beneficiary_id=ben_p2.id,
+            primary_project_id=p1.id,
+            duplicate_project_id=p2.id,
+            match_type=sc["match_type"],
+            similarity_score=sc["similarity"],
+            distance_between_centers_km=sc["distance_km"],
+            conflicting_punch_time=sc["punch_time"],
+            siphoned_grant_estimate=leakage,
+            status="Flagged",
+            detected_at=datetime.datetime.utcnow() - datetime.timedelta(hours=idx * 6),
+            notes=sc["notes"]
+        )
+        db.add(match)
+
+        # Flag Project risk
+        if p1.risk_category == "Low":
+            p1.risk_category = "Medium"
+        if p2.risk_category == "Low":
+            p2.risk_category = "Medium"
+
+        # Create Alert
+        bio_alert = Alert(
+            project_id=p1.id,
+            alert_type="Biometric Duplicate Collision",
+            severity="High",
+            message=f"Biometric engine flagged {sc['name']} simultaneously enrolled at {p1.name} and {p2.name} ({sc['similarity']}% confidence). Grant leakage est: ₹{leakage:,.0f}.",
+            created_at=datetime.datetime.utcnow() - datetime.timedelta(hours=idx * 6),
+            resolved=False
+        )
+        db.add(bio_alert)
+        match_count += 1
+
+    db.commit()
+    print(f"Biometric de-duplication seeding complete: {match_count} duplicate collisions seeded. Estimated subsidy fraud prevented: INR {total_leakage_prevented/100000:.2f} Lakhs.")
+
 
 if __name__ == "__main__":
     seed_database()

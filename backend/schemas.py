@@ -242,3 +242,153 @@ class OverviewKPI(BaseModel):
     risk_distribution: dict
     state_distribution: List[dict]
     scheme_distribution: List[dict]
+
+
+# CCTV Enhanced Schemas
+class CameraRead(BaseModel):
+    id: int
+    project_id: int
+    camera_code: str
+    camera_name: str
+    location: str
+    status: str
+    detected_person_count: int
+    last_activity: str
+    resolution: str
+
+    class Config:
+        from_attributes = True
+
+
+class MonitoringEventRead(BaseModel):
+    id: int
+    camera_id: int
+    project_id: int
+    event_type: str
+    detected_person_count: int
+    timestamp: str
+    severity: str
+    description: str
+
+    class Config:
+        from_attributes = True
+
+
+class CCTVObservationRead(BaseModel):
+    id: int
+    camera_id: Optional[int] = None
+    project_id: int
+    reported_attendance: int
+    detected_presence: int
+    discrepancy_percentage: float
+    risk_score: float
+    risk_factors: Optional[str] = None
+    timestamp: str
+
+    class Config:
+        from_attributes = True
+
+
+class EvidenceRead(BaseModel):
+    id: int
+    project_id: int
+    camera_id: Optional[int] = None
+    event_id: Optional[int] = None
+    evidence_path: str
+    thumbnail_data: Optional[str] = None
+    reason: str
+    timestamp: str
+
+    class Config:
+        from_attributes = True
+
+
+class AlertReviewRequest(BaseModel):
+    reviewed_by: Optional[str] = "DoSJE Auditor"
+    review_notes: Optional[str] = "Verified and marked as reviewed."
+
+
+class CCTVDemoScenarioResponse(BaseModel):
+    success: bool
+    step_executed: str
+    project_id: int
+    project_name: str
+    initial_presence: int
+    dropped_presence: int
+    reported_attendance: int
+    discrepancy_pct: float
+    new_risk_score: float
+    alert_created: dict
+    anomaly_created: dict
+    evidence_created: dict
+    message: str
+
+
+# Biometric De-Duplication Schemas
+class BeneficiaryRead(BaseModel):
+    id: int
+    project_id: int
+    project_name: Optional[str] = None
+    state: Optional[str] = None
+    district: Optional[str] = None
+    name: str
+    gender: str
+    age: int
+    aadhaar_hash: str
+    facial_embedding_hash: Optional[str] = None
+    avatar_url: str
+    category: str
+    scheme_enrolled: str
+    monthly_subsidy_amount: float
+    status: str
+    enrollment_date: str
+
+    class Config:
+        from_attributes = True
+
+
+class BiometricMatchRead(BaseModel):
+    id: int
+    primary_beneficiary_id: int
+    duplicate_beneficiary_id: int
+    primary_beneficiary_name: str
+    duplicate_beneficiary_name: str
+    primary_project_id: int
+    duplicate_project_id: int
+    primary_project_name: str
+    duplicate_project_name: str
+    primary_state: str
+    duplicate_state: str
+    primary_district: str
+    duplicate_district: str
+    match_type: str
+    similarity_score: float
+    distance_between_centers_km: float
+    conflicting_punch_time: Optional[str] = None
+    siphoned_grant_estimate: float
+    status: str
+    detected_at: str
+    notes: Optional[str] = None
+    avatar_primary: str
+    avatar_duplicate: str
+    aadhaar_primary: str
+    aadhaar_duplicate: str
+
+    class Config:
+        from_attributes = True
+
+
+class BiometricOverviewKPI(BaseModel):
+    total_scanned_beneficiaries: int
+    duplicate_collisions_flagged: int
+    total_subsidy_leakage_prevented_lakhs: float
+    high_risk_clusters_count: int
+    engine_status: str
+    algorithm: str
+    facial_feature_dimensions: int
+
+
+class BiometricActionRequest(BaseModel):
+    action: str  # CONFIRM_FRAUD, FREEZE_GRANT, DISPATCH_AUDIT, EXONERATE
+    notes: Optional[str] = None
+    officer_name: Optional[str] = "DoSJE Vigilance Desk"

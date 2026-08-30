@@ -88,6 +88,34 @@ export default function SmartAssignment({ onNavigate, onInspectProject, initialP
         </button>
       </div>
 
+      {/* CCTV Discrepancy Pre-selected Prioritized Banner */}
+      {initialProjectId && (
+        <div className="p-4 rounded-2xl bg-rose-950 text-rose-200 border border-rose-500 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-fadeIn">
+          <div className="flex items-center space-x-3">
+            <div className="w-9 h-9 rounded-xl bg-rose-900 border border-rose-400 text-rose-200 flex items-center justify-center font-black text-base flex-shrink-0">
+              📹
+            </div>
+            <div>
+              <div className="font-extrabold text-white text-sm">
+                CCTV Presence Discrepancy Evidence Linked (Facility #{initialProjectId})
+              </div>
+              <div className="text-xs text-rose-300">
+                Prioritized for immediate unannounced physical audit based on automated CCTV attendance mismatch signals.
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={() => handleAutoAssign(initialProjectId)}
+            disabled={autoAssigning}
+            className="bg-rose-500 hover:bg-rose-600 text-white font-extrabold px-4 py-2 rounded-xl text-xs shadow-lg transition flex items-center space-x-1.5 self-stretch sm:self-auto justify-center"
+          >
+            <Shuffle className="w-3.5 h-3.5" />
+            <span>Auto-Assign PMU Team Now</span>
+          </button>
+        </div>
+      )}
+
       {/* 2-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         

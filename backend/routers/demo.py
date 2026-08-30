@@ -2,7 +2,11 @@ import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
-from models import Project, AttendanceLog, Anomaly, Alert, Inspection, PMUTeam
+from models import (
+    Project, AttendanceLog, Anomaly, Alert, Inspection, PMUTeam, User,
+    Camera, MonitoringEvent, CCTVObservation, Evidence, VCSession,
+    Beneficiary, BiometricMatch
+)
 from ai_engine import run_isolation_forest_pipeline
 from services.assignment_service import auto_assign_inspection
 from seed_data import seed_database
@@ -220,7 +224,13 @@ def reset_demo_database(db: Session = Depends(get_db)):
     """
     Resets the database back to standard seeded demo data.
     """
-    # Delete existing records in order
+    # Delete existing records in child-to-parent order
+    db.query(BiometricMatch).delete()
+    db.query(Beneficiary).delete()
+    db.query(Evidence).delete()
+    db.query(CCTVObservation).delete()
+    db.query(MonitoringEvent).delete()
+    db.query(Camera).delete()
     db.query(Alert).delete()
     db.query(Anomaly).delete()
     db.query(VCSession).delete()

@@ -132,8 +132,8 @@ export default function DemoScenarioModal({ isOpen, onClose, onRefreshData, onNa
                 <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">
                   2-Minute Live Governance Demo Scenario
                 </h3>
-                <span className="text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40 px-2 py-0.5 rounded-full">
-                  SIH 2026 Judge Mode
+                <span className="text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40 px-2.5 py-0.5 rounded-full">
+                  Executive Governance Simulation
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
