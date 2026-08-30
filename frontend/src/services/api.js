@@ -299,7 +299,160 @@ async function fetchJSON(endpoint, options = {}) {
             validator_seal: "GOV-IN-DOSJE-SEAL-E3B0C44298FC",
             details: { network: "DoSJE Anti-Fraud Ledger" }
           }
-        ]
+    if (endpoint.startsWith('/grievances/stats/overview')) {
+      return {
+        total_grievances: 18,
+        under_investigation: 7,
+        pmu_inspections_triggered: 5,
+        resolved_complaints: 6,
+        average_redressal_hours: 36.4,
+        whistleblower_protection_seal: "DPDP-SEC-2026-VALID"
+      };
+    }
+    if (endpoint.startsWith('/grievances/track/')) {
+      return {
+        id: 1,
+        tracking_token: "GRV-2026-8912",
+        institution_name: "Aastha Drug De-Addiction & IRCA Centre",
+        state: "Maharashtra",
+        district: "Pune",
+        category: "Ghost Beneficiaries",
+        severity: "Critical",
+        description: "Center reporting 50 residents on paper, but physical attendance rarely exceeds 12-15 individuals. Fake food ration bills being submitted.",
+        is_anonymous: true,
+        status: "PMU_Dispatched",
+        investigation_notes: "PMU West Team A dispatched for unannounced surprise audit and biometric verification.",
+        pmu_assigned: "PMU West Team A",
+        created_at: new Date(Date.now() - 2 * 86400000).toISOString(),
+        updated_at: new Date().toISOString()
+      };
+    }
+    if (endpoint.startsWith('/grievances')) {
+      return [
+        {
+          id: 1,
+          tracking_token: "GRV-2026-8912",
+          institution_name: "Aastha Drug De-Addiction & IRCA Centre",
+          state: "Maharashtra",
+          district: "Pune",
+          category: "Ghost Beneficiaries",
+          severity: "Critical",
+          description: "Center reporting 50 residents on paper, but physical attendance rarely exceeds 12-15 individuals. Fake food ration bills being submitted.",
+          is_anonymous: true,
+          status: "PMU_Dispatched",
+          investigation_notes: "PMU West Team A dispatched for unannounced surprise audit and biometric verification.",
+          pmu_assigned: "PMU West Team A",
+          created_at: new Date(Date.now() - 2 * 86400000).toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 2,
+          tracking_token: "GRV-2026-5144",
+          institution_name: "Saraswati Residential Special School",
+          state: "Uttar Pradesh",
+          district: "Lucknow",
+          category: "Absent Staff",
+          severity: "High",
+          description: "Special educators listed on official rolls are absent for weeks. Substitute unqualified staff managing classes.",
+          is_anonymous: true,
+          status: "Under_Triage",
+          investigation_notes: "Cross-checking against biometric attendance timestamps.",
+          pmu_assigned: null,
+          created_at: new Date(Date.now() - 4 * 86400000).toISOString(),
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: 3,
+          tracking_token: "GRV-2026-3391",
+          institution_name: "Samarpan SC Community Skill Centre",
+          state: "Tamil Nadu",
+          district: "Madurai",
+          category: "Substandard Food",
+          severity: "Medium",
+          description: "Hostel mess quality substandard and hygiene conditions in kitchen violation of DoSJE guidelines.",
+          is_anonymous: true,
+          status: "Resolved",
+          investigation_notes: "Show-cause issued, caterer replaced, compliance restored to 91%.",
+          pmu_assigned: "PMU South Team B",
+          created_at: new Date(Date.now() - 10 * 86400000).toISOString(),
+          updated_at: new Date(Date.now() - 2 * 86400000).toISOString()
+        }
+      ];
+    }
+    if (endpoint.startsWith('/security/dpdp-status')) {
+      return {
+        dpdp_act_compliance: "FULLY COMPLIANT (DPDP Act 2023 Section 4 & 8)",
+        aadhaar_masking: {
+          status: "ACTIVE (Auto-Masking on Ingestion)",
+          format: "XXXX-XXXX-1234 (First 8 Digits Zeroed)",
+          raw_aadhaar_stored: false
+        },
+        biometric_templates: {
+          status: "ENCRYPTED & TOKENIZED",
+          storage: "512-Dimensional Non-Reversible Embeddings",
+          hash_algorithm: "HMAC-SHA-256 + Salt"
+        },
+        role_based_access: {
+          session_ttl_minutes: 60,
+          least_privilege_enforced: true,
+          geo_fenced_audit_validity_hours: 48
+        },
+        anti_tampering: {
+          ledger_type: "Cryptographic SHA-256 Chained Blocks",
+          seal_status: "🟢 100% UNALTERED & VERIFIED",
+          last_validator_seal: "GOV-IN-DOSJE-SEAL-8F3E92B1"
+        }
+      };
+    }
+    if (endpoint.startsWith('/security/audit-logs')) {
+      return [
+        {
+          id: 1,
+          action_type: "BENEFICIARY_QUERY",
+          user_email: "official@dosje.gov.in",
+          user_role: "DoSJE Official",
+          ip_address: "10.24.18.9 (Gov-NICNET)",
+          resource_accessed: "Beneficiary:AADH-9812-XXXX",
+          details: "Queried beneficiary profile with DPDP auto-masking applied.",
+          dpdp_masked: true,
+          tamper_proof_seal: "7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
+          timestamp: new Date(Date.now() - 14 * 60000).toISOString()
+        },
+        {
+          id: 2,
+          action_type: "FIELD_AUDIT_SUBMIT",
+          user_email: "pmu@dosje.gov.in",
+          user_role: "PMU Team",
+          ip_address: "192.168.1.104 (Mobile-GPS-Lock)",
+          resource_accessed: "Inspection:Facility #1 (Pune)",
+          details: "Geo-tagged field audit submitted with ±3m geofence validation and EXIF photo match.",
+          dpdp_masked: true,
+          tamper_proof_seal: "cb8379ac2098aa165029e3938a51da0bcecfc008fd6795f401178647f96c5b34",
+          timestamp: new Date(Date.now() - 45 * 60000).toISOString()
+        },
+        {
+          id: 3,
+          action_type: "DATA_EXPORT",
+          user_email: "state@dosje.gov.in",
+          user_role: "State Authority",
+          ip_address: "10.12.55.22 (MahaGov-LAN)",
+          resource_accessed: "Report:Maharashtra_Compliance_Q3.csv",
+          details: "Exported regional compliance CSV with PII redacted under DPDP Act.",
+          dpdp_masked: true,
+          tamper_proof_seal: "1c8aff950685c2ed4bc3174f3472287b56d9517b9c9481273284b09c6c7bf080",
+          timestamp: new Date(Date.now() - 120 * 60000).toISOString()
+        }
+      ];
+    }
+    if (endpoint.startsWith('/security/verify-tamper')) {
+      return {
+        verified: true,
+        total_records_checked: 124,
+        tampered_records_found: 0,
+        integrity_rate: "100.0%",
+        merkle_root_hash: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        timestamp: new Date().toISOString(),
+        status_message: "All forensic audit records verified unaltered against national cryptographic hash ledger."
       };
     }
 
@@ -520,4 +673,33 @@ export const api = {
   },
   getCopilotSuggestedPrompts: (role = 'DoSJE Official') => fetchJSON(`/copilot/suggested-prompts?role=${encodeURIComponent(role)}`),
   generateShowCauseNotice: (projectId) => fetchJSON(`/copilot/generate-notice/${projectId}`, { method: 'POST' }),
+
+  // Citizen Grievance & Whistleblower Redressal API
+  getGrievances: (params = {}) => {
+    const searchParams = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v && v !== 'All') searchParams.append(k, v);
+    });
+    return fetchJSON(`/grievances?${searchParams.toString()}`);
+  },
+  trackGrievance: (token) => fetchJSON(`/grievances/track/${token}`),
+  submitGrievance: (data) => fetchJSON('/grievances', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  actOnGrievance: (id, data) => fetchJSON(`/grievances/${id}/action`, {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  getGrievanceStats: () => fetchJSON('/grievances/stats/overview'),
+
+  // Forensic Audit Ledger & DPDP Security API
+  getAuditLogs: (limit = 25, action = null) => fetchJSON(`/security/audit-logs?limit=${limit}${action && action !== 'All' ? `&action=${action}` : ''}`),
+  recordAuditLog: (data) => fetchJSON('/security/audit-logs', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  getDPDPStatus: () => fetchJSON('/security/dpdp-status'),
+  verifyTamper: () => fetchJSON('/security/verify-tamper', { method: 'POST' }),
 };
+

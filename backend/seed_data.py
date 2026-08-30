@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 from database import Base, engine, SessionLocal
 from models import (
     Project, PMUTeam, Inspection, AttendanceLog, Anomaly, VCSession, Alert, User,
-    Camera, MonitoringEvent, CCTVObservation, Evidence, Beneficiary, BiometricMatch
+    Camera, MonitoringEvent, CCTVObservation, Evidence, Beneficiary, BiometricMatch,
+    Grievance, ForensicAuditLog
 )
 from ai_engine import run_isolation_forest_pipeline
 
@@ -52,11 +53,17 @@ def seed_database():
 
     # Check if already seeded with projects, but ensure CCTV & Biometrics are populated
     if db.query(Project).count() >= 70:
-        print("Projects already populated. Checking CCTV & Biometric telemetry...")
+        print("Projects already populated. Checking CCTV, Biometrics, Grievances & Security telemetry...")
         if db.query(Camera).count() == 0:
             seed_cctv_telemetry(db)
         if db.query(Beneficiary).count() == 0:
             seed_beneficiary_biometrics(db)
+        if db.query(Grievance).count() == 0:
+            from routers.grievances import seed_sample_grievances
+            seed_sample_grievances(db)
+        if db.query(ForensicAuditLog).count() == 0:
+            from routers.security import seed_sample_audit_logs
+            seed_sample_audit_logs(db)
         db.close()
         return
 

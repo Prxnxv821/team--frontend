@@ -251,3 +251,43 @@ class BiometricMatch(Base):
     duplicate_beneficiary = relationship("Beneficiary", foreign_keys=[duplicate_beneficiary_id])
     primary_project = relationship("Project", foreign_keys=[primary_project_id])
     duplicate_project = relationship("Project", foreign_keys=[duplicate_project_id])
+
+
+class Grievance(Base):
+    __tablename__ = "grievances"
+
+    id = Column(Integer, primary_key=True, index=True)
+    tracking_token = Column(String, unique=True, index=True, nullable=False) # e.g. GRV-2026-8912
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=True)
+    institution_name = Column(String, nullable=False)
+    state = Column(String, default="Maharashtra")
+    district = Column(String, default="Pune")
+    category = Column(String, nullable=False) # Ghost Beneficiaries, Absent Staff, Substandard Food, Fund Misuse, Infrastructure Deficit
+    severity = Column(String, default="High") # Low, Medium, High, Critical
+    description = Column(Text, nullable=False)
+    evidence_path = Column(String, nullable=True)
+    is_anonymous = Column(Boolean, default=True)
+    complainant_contact = Column(String, nullable=True) # Masked e.g. +91 98*** **321
+    status = Column(String, default="Received") # Received, Under_Triage, PMU_Dispatched, ShowCause_Issued, Resolved
+    investigation_notes = Column(Text, nullable=True)
+    pmu_assigned = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    project = relationship("Project")
+
+
+class ForensicAuditLog(Base):
+    __tablename__ = "forensic_audit_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    action_type = Column(String, nullable=False) # DATA_EXPORT, BENEFICIARY_QUERY, FIELD_AUDIT, SHOW_CAUSE, BIOMETRIC_SCAN, AUTH_LOGIN
+    user_email = Column(String, nullable=False)
+    user_role = Column(String, nullable=False)
+    ip_address = Column(String, default="10.24.18.9 (Gov-NICNET)")
+    resource_accessed = Column(String, nullable=False)
+    details = Column(Text, nullable=True)
+    dpdp_masked = Column(Boolean, default=True)
+    tamper_proof_seal = Column(String, nullable=False) # SHA-256 hash seal
+    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+

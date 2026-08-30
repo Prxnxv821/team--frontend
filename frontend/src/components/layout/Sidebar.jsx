@@ -13,7 +13,9 @@ import {
   AlertCircle,
   Layers,
   LogOut,
-  Sparkles
+  Sparkles,
+  Users,
+  ShieldCheck
 } from 'lucide-react';
 
 export default function Sidebar({ 
@@ -78,6 +80,15 @@ export default function Sidebar({
       desc: 'Anti-Ghost Subsidy Engine'
     },
     {
+      id: 'citizen',
+      label: 'Citizen Grievance Portal',
+      icon: Users,
+      roles: ['DoSJE Official', 'PMU Team', 'State Authority'],
+      badge: 'PUBLIC',
+      badgeColor: 'bg-amber-100 text-amber-800 border-amber-300',
+      desc: 'Whistleblower Redressal'
+    },
+    {
       id: 'vc_verification',
       label: 'Random VC Verification',
       icon: PhoneCall,
@@ -93,6 +104,15 @@ export default function Sidebar({
       badge: 'GPS Lock',
       badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-300',
       desc: 'Geo-Tagged Field Audits'
+    },
+    {
+      id: 'security',
+      label: 'DPDP & Security Audit',
+      icon: ShieldCheck,
+      roles: ['DoSJE Official', 'State Authority'],
+      badge: 'DPDP 2023',
+      badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+      desc: 'Forensic Access Ledger'
     },
     {
       id: 'blockchain',

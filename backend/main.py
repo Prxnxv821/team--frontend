@@ -18,7 +18,9 @@ from routers import (
     blockchain,
     cctv,
     biometrics,
-    copilot
+    copilot,
+    grievances,
+    security
 )
 
 # Ensure uploads directory exists
@@ -66,6 +68,8 @@ app.include_router(biometrics.router)
 app.include_router(biometrics.direct_router)
 app.include_router(copilot.router)
 app.include_router(copilot.direct_router)
+app.include_router(grievances.router)
+app.include_router(security.router)
 
 @app.get("/")
 def root():

@@ -392,3 +392,71 @@ class BiometricActionRequest(BaseModel):
     action: str  # CONFIRM_FRAUD, FREEZE_GRANT, DISPATCH_AUDIT, EXONERATE
     notes: Optional[str] = None
     officer_name: Optional[str] = "DoSJE Vigilance Desk"
+
+
+# Grievance & Whistleblower Schemas
+class GrievanceCreate(BaseModel):
+    institution_name: str
+    project_id: Optional[int] = None
+    state: Optional[str] = "Maharashtra"
+    district: Optional[str] = "Pune"
+    category: str  # Ghost Beneficiaries, Absent Staff, Substandard Food, Fund Misuse, Infrastructure Deficit
+    severity: Optional[str] = "High"
+    description: str
+    evidence_path: Optional[str] = None
+    is_anonymous: bool = True
+    complainant_contact: Optional[str] = None
+
+class GrievanceResponse(BaseModel):
+    id: int
+    tracking_token: str
+    institution_name: str
+    project_id: Optional[int] = None
+    state: str
+    district: str
+    category: str
+    severity: str
+    description: str
+    evidence_path: Optional[str] = None
+    is_anonymous: bool
+    complainant_contact: Optional[str] = None
+    status: str
+    investigation_notes: Optional[str] = None
+    pmu_assigned: Optional[str] = None
+    created_at: datetime.datetime
+    updated_at: datetime.datetime
+
+    class Config:
+        from_attributes = True
+
+class GrievanceActionRequest(BaseModel):
+    action: str  # DISPATCH_PMU, ISSUE_SHOW_CAUSE, RESOLVE, DISMISS
+    notes: Optional[str] = None
+    pmu_team_name: Optional[str] = None
+
+
+# Forensic Audit Log Schemas
+class ForensicAuditLogResponse(BaseModel):
+    id: int
+    action_type: str
+    user_email: str
+    user_role: str
+    ip_address: str
+    resource_accessed: str
+    details: Optional[str] = None
+    dpdp_masked: bool
+    tamper_proof_seal: str
+    timestamp: datetime.datetime
+
+    class Config:
+        from_attributes = True
+
+class ForensicAuditLogCreate(BaseModel):
+    action_type: str
+    user_email: str
+    user_role: str
+    ip_address: Optional[str] = "10.24.18.9 (Gov-NICNET)"
+    resource_accessed: str
+    details: Optional[str] = None
+    dpdp_masked: Optional[bool] = True
+

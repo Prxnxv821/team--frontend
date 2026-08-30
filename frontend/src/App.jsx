@@ -15,6 +15,8 @@ import BlockchainLedger from './components/blockchain/BlockchainLedger';
 import DemoScenarioModal from './components/demo/DemoScenarioModal';
 import AIGovernanceCopilot from './components/common/AIGovernanceCopilot';
 import ShowCauseNoticeModal from './components/common/ShowCauseNoticeModal';
+import CitizenGrievancePortal from './components/citizen/CitizenGrievancePortal';
+import ForensicAuditLedger from './components/security/ForensicAuditLedger';
 import { api } from './services/api';
 
 
@@ -198,6 +200,12 @@ export default function App() {
             />
           )}
 
+          {currentTab === 'citizen' && (
+            <CitizenGrievancePortal 
+              onNavigate={setCurrentTab}
+            />
+          )}
+
           {currentTab === 'vc_verification' && (
             <VCVerification 
               onNavigate={setCurrentTab}
@@ -212,13 +220,19 @@ export default function App() {
             />
           )}
 
-            {currentTab === 'blockchain' && (
-              <BlockchainLedger onNavigate={setCurrentTab} />
-            )}
+          {currentTab === 'security' && (
+            <ForensicAuditLedger 
+              user={user}
+            />
+          )}
 
-            {currentTab === 'analytics' && (
-              <GovernanceAnalytics onNavigate={setCurrentTab} />
-            )}
+          {currentTab === 'blockchain' && (
+            <BlockchainLedger onNavigate={setCurrentTab} />
+          )}
+
+          {currentTab === 'analytics' && (
+            <GovernanceAnalytics onNavigate={setCurrentTab} />
+          )}
 
         </main>
       </div>
