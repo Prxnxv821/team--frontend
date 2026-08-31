@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import Header from './components/layout/Header';
 import Sidebar from './components/layout/Sidebar';
 import DemoLogin from './components/auth/DemoLogin';
+import { useTheme } from './context/ThemeContext';
+import { api } from './services/api';
 import OverviewDashboard from './components/overview/OverviewDashboard';
 import ProjectMonitoring from './components/projects/ProjectMonitoring';
 import SmartAssignment from './components/assignments/SmartAssignment';
@@ -17,10 +19,10 @@ import AIGovernanceCopilot from './components/common/AIGovernanceCopilot';
 import ShowCauseNoticeModal from './components/common/ShowCauseNoticeModal';
 import CitizenGrievancePortal from './components/citizen/CitizenGrievancePortal';
 import ForensicAuditLedger from './components/security/ForensicAuditLedger';
-import { api } from './services/api';
 
 
 export default function App() {
+  const { theme } = useTheme();
   const [user, setUser] = useState(() => {
     try {
       const saved = localStorage.getItem('dosje_user_session');
@@ -30,6 +32,7 @@ export default function App() {
     }
   });
   const [currentTab, setCurrentTab] = useState('overview');
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [activeAlerts, setActiveAlerts] = useState([]);
   const [anomalyCount, setAnomalyCount] = useState(14);
   const [dueInspectionCount, setDueInspectionCount] = useState(6);
@@ -60,6 +63,12 @@ export default function App() {
     }
   }, [user, refreshKey]);
 
+  // Handle tab navigation (close mobile sidebar on nav)
+  const handleTabChange = (tab) => {
+    setCurrentTab(tab);
+    setMobileSidebarOpen(false);
+  };
+
   // Handle Login
   const handleLoginSuccess = (authenticatedUser) => {
     setUser(authenticatedUser);
@@ -73,6 +82,7 @@ export default function App() {
     } else {
       setCurrentTab('overview');
     }
+    setMobileSidebarOpen(false);
     loadGlobalMetrics();
   };
 
@@ -126,7 +136,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col antialiased">
+    <div className={`min-h-screen flex flex-col antialiased ${theme === 'dark' ? 'bg-slate-900 text-slate-100' : 'bg-slate-50 text-slate-800'}`}>
       
       {/* Header */}
       <Header 
@@ -136,23 +146,35 @@ export default function App() {
         onOpenDemo={() => setDemoModalOpen(true)}
         onRefresh={() => setRefreshKey(prev => prev + 1)}
         activeAlerts={activeAlerts}
+        onToggleMobileSidebar={() => setMobileSidebarOpen(prev => !prev)}
+        mobileSidebarOpen={mobileSidebarOpen}
       />
 
       {/* Main Workspace Layout */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden relative">
         
+        {/* Mobile Sidebar Overlay Backdrop */}
+        {mobileSidebarOpen && (
+          <div 
+            className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+        )}
+
         {/* Sidebar Navigation */}
         <Sidebar 
           currentTab={currentTab}
-          setTab={setCurrentTab}
+          setTab={handleTabChange}
           user={user}
           onLogout={handleLogout}
           anomalyCount={anomalyCount}
           dueInspectionCount={dueInspectionCount}
+          mobileSidebarOpen={mobileSidebarOpen}
+          onCloseMobileSidebar={() => setMobileSidebarOpen(false)}
         />
 
         {/* Dynamic Module Content Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl mx-auto w-full min-w-0">
           {currentTab === 'overview' && (
             <OverviewDashboard 
               user={user}

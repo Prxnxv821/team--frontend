@@ -1,0 +1,23 @@
+{
+  "name": "DoSJE Smart Monitor",
+  "short_name": "DoSJE Monitor",
+  "description": "Centralized Real-Time Monitoring, Surprise Inspection & Governance Platform - Ministry of Social Justice & Empowerment",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e3a5f",
+  "theme_color": "#1e3a5f",
+  "orientation": "any",
+  "scope": "/",
+  "lang": "en-IN",
+  "categories": ["government", "utilities", "business"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231e3a5f'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [],
+  "prefer_related_applications": false
+}

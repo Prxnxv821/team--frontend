@@ -6,7 +6,12 @@
   body {
     @apply bg-slate-50 text-slate-800 font-sans;
   }
+  body.dark {
+    @apply bg-slate-900 text-slate-100;
+  }
 }
+
+/* Dark mode - keep minimal, most styling via Tailwind dark: variant */
 
 /* Custom GovTech styling & subtle micro-animations */
 .glass-panel {
@@ -42,6 +47,38 @@
 
 .animate-pulse-slow {
   animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Mobile touch-friendly improvements */
+@media (max-width: 1023px) {
+  /* Larger touch targets on mobile */
+  button, a, [role="button"] {
+    min-height: 44px;
+  }
+  /* Prevent horizontal scroll on small screens */
+  main {
+    overflow-x: hidden;
+  }
+  /* Fix tables on mobile */
+  table {
+    font-size: 11px;
+  }
+}
+
+/* Ensure proper viewport behavior */
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Mobile viewport height fix (address bar) */
+:root {
+  --vh: 1vh;
+}
+
+body {
+  min-height: 100vh;
+  min-height: calc(var(--vh, 1vh) * 100);
 }
 
 /* Simulated CCTV Scanlines */

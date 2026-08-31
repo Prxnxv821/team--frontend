@@ -10,9 +10,14 @@ import {
   AlertTriangle,
   CheckCircle2,
   Building2,
-  Sparkles
+  Sparkles,
+  Menu,
+  X,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function Header({ 
   user, 
@@ -20,8 +25,12 @@ export default function Header({
   onSwitchRole, 
   onOpenDemo, 
   onRefresh, 
-  activeAlerts = [] 
+  activeAlerts = [],
+  onToggleMobileSidebar,
+  mobileSidebarOpen 
 }) {
+  const { theme, toggleTheme } = useTheme();
+
   const [showRoleMenu, setShowRoleMenu] = useState(false);
   const [showAlertsMenu, setShowAlertsMenu] = useState(false);
 
@@ -37,28 +46,37 @@ export default function Header({
         <div className="flex items-center justify-between h-16">
           
           {/* Brand & Emblem */}
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-inner border border-slate-200 flex-shrink-0">
-              <span className="text-xl font-bold text-govnavy-800">🏛️</span>
+          <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white flex items-center justify-center shadow-inner border border-slate-200 flex-shrink-0">
+              <span className="text-lg sm:text-xl font-bold text-govnavy-800">🏛️</span>
             </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-1.5">
-                  <span>DoSJE Smart Monitor</span>
-                  <span className="text-[10px] uppercase font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded">
+            <div className="min-w-0">
+              <div className="flex items-center space-x-1.5 sm:space-x-2">
+                <h1 className="text-sm sm:text-lg font-bold tracking-tight text-white flex items-center gap-1 sm:gap-1.5">
+                  <span className="truncate">DoSJE Smart Monitor</span>
+                  <span className="text-[8px] sm:text-[10px] uppercase font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-1.5 sm:px-2 py-0.5 rounded hidden sm:inline-flex">
                     NATIONAL PORTAL
                   </span>
                 </h1>
               </div>
-              <p className="text-[11px] text-slate-300 font-medium hidden sm:block">
+              <p className="text-[11px] text-slate-300 font-medium hidden md:block">
                 Ministry of Social Justice & Empowerment • Government of India
               </p>
             </div>
           </div>
 
           {/* Center & Action Bar */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
+          <div className="flex items-center space-x-1.5 sm:space-x-3">
             
+            {/* Mobile Hamburger Menu */}
+            <button
+              onClick={onToggleMobileSidebar}
+              className="lg:hidden p-2 text-slate-300 hover:text-white hover:bg-govnavy-700 rounded-xl transition border border-transparent hover:border-govnavy-600"
+              title="Toggle navigation menu"
+            >
+              {mobileSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+
             {/* DEMO ROLE SESSION BADGE */}
             <div className="hidden lg:flex items-center space-x-1.5 bg-amber-400/10 border border-amber-400/30 px-2.5 py-1 rounded-full text-[10px] font-bold text-amber-300">
               <Sparkles className="w-3 h-3 text-amber-400" />
@@ -83,6 +101,15 @@ export default function Header({
               title="Refresh Telemetry"
             >
               <RefreshCw className="w-4 h-4" />
+            </button>
+
+            {/* Theme Toggle Button */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 text-slate-300 hover:text-white hover:bg-govnavy-700 rounded-xl transition border border-transparent hover:border-govnavy-600"
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
             {/* Live Alerts Bell */}
