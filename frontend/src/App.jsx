@@ -1,4 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { 
+  LayoutDashboard, 
+  MapPin, 
+  Video, 
+  ClipboardCheck, 
+  Menu,
+  BrainCircuit,
+  Activity,
+  Users
+} from 'lucide-react';
 import Header from './components/layout/Header';
 import Sidebar from './components/layout/Sidebar';
 import DemoLogin from './components/auth/DemoLogin';
@@ -37,6 +47,7 @@ export default function App() {
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [showCauseNoticeId, setShowCauseNoticeId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Load telemetry metadata on mount and on refresh
   const loadGlobalMetrics = async () => {
@@ -83,6 +94,7 @@ export default function App() {
       localStorage.removeItem('dosje_user_session');
     } catch (e) {}
     setCurrentTab('overview');
+    setMobileNavOpen(false);
   };
 
   // Switch role directly from header dropdown
@@ -107,12 +119,20 @@ export default function App() {
   const handleInspectProject = (projectId) => {
     setPreselectedProjectId(projectId);
     setCurrentTab('inspections');
+    setMobileNavOpen(false);
   };
 
   // Seamless handoff to auto-assignment
   const handleAutoAssignProject = (projectId) => {
     setPreselectedProjectId(projectId);
     setCurrentTab('assignments');
+    setMobileNavOpen(false);
+  };
+
+  // Switch tab and close mobile drawer
+  const handleTabChange = (tabId) => {
+    setCurrentTab(tabId);
+    setMobileNavOpen(false);
   };
 
   // Render Login screen if not authenticated
@@ -126,7 +146,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col antialiased">
+    <div className="min-h-[100dvh] bg-slate-50 flex flex-col antialiased">
       
       {/* Header */}
       <Header 
@@ -136,43 +156,47 @@ export default function App() {
         onOpenDemo={() => setDemoModalOpen(true)}
         onRefresh={() => setRefreshKey(prev => prev + 1)}
         activeAlerts={activeAlerts}
+        mobileNavOpen={mobileNavOpen}
+        onToggleMobileNav={() => setMobileNavOpen(!mobileNavOpen)}
       />
 
       {/* Main Workspace Layout */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden relative">
         
-        {/* Sidebar Navigation */}
+        {/* Sidebar Navigation (Desktop Persistent & Mobile Drawer Overlay) */}
         <Sidebar 
           currentTab={currentTab}
-          setTab={setCurrentTab}
+          setTab={handleTabChange}
           user={user}
           onLogout={handleLogout}
           anomalyCount={anomalyCount}
           dueInspectionCount={dueInspectionCount}
+          isOpen={mobileNavOpen}
+          onClose={() => setMobileNavOpen(false)}
         />
 
         {/* Dynamic Module Content Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+        <main className="flex-1 p-3 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl mx-auto w-full pb-24 md:pb-8">
           {currentTab === 'overview' && (
             <OverviewDashboard 
               user={user}
-              onNavigate={setCurrentTab}
+              onNavigate={handleTabChange}
               onSelectProject={handleInspectProject}
-              onOpenAutoAssign={() => setCurrentTab('assignments')}
+              onOpenAutoAssign={() => handleTabChange('assignments')}
               onOpenDemo={() => setDemoModalOpen(true)}
             />
           )}
 
           {currentTab === 'projects' && (
             <ProjectMonitoring 
-              onNavigate={setCurrentTab}
+              onNavigate={handleTabChange}
               onAutoAssignProject={handleAutoAssignProject}
             />
           )}
 
           {currentTab === 'assignments' && (
             <SmartAssignment 
-              onNavigate={setCurrentTab}
+              onNavigate={handleTabChange}
               onInspectProject={handleInspectProject}
               initialProjectId={preselectedProjectId}
             />
@@ -180,14 +204,14 @@ export default function App() {
 
           {currentTab === 'ai_analytics' && (
             <AIAnomalyAnalytics 
-              onNavigate={setCurrentTab}
+              onNavigate={handleTabChange}
               onAutoAssignProject={handleAutoAssignProject}
             />
           )}
 
           {currentTab === 'monitoring' && (
             <LiveMonitoring 
-              onNavigate={setCurrentTab}
+              onNavigate={handleTabChange}
               onAutoAssignProject={handleAutoAssignProject}
               onInspectProject={handleInspectProject}
             />
@@ -195,27 +219,27 @@ export default function App() {
 
           {currentTab === 'biometrics' && (
             <BiometricDeDuplication 
-              onNavigate={setCurrentTab}
+              onNavigate={handleTabChange}
               onAutoAssignProject={handleAutoAssignProject}
             />
           )}
 
           {currentTab === 'citizen' && (
             <CitizenGrievancePortal 
-              onNavigate={setCurrentTab}
+              onNavigate={handleTabChange}
             />
           )}
 
           {currentTab === 'vc_verification' && (
             <VCVerification 
-              onNavigate={setCurrentTab}
+              onNavigate={handleTabChange}
             />
           )}
 
           {currentTab === 'inspections' && (
             <MobileInspectionReport 
               user={user}
-              onNavigate={setCurrentTab}
+              onNavigate={handleTabChange}
               preselectedProjectId={preselectedProjectId}
             />
           )}
@@ -227,15 +251,68 @@ export default function App() {
           )}
 
           {currentTab === 'blockchain' && (
-            <BlockchainLedger onNavigate={setCurrentTab} />
+            <BlockchainLedger onNavigate={handleTabChange} />
           )}
 
           {currentTab === 'analytics' && (
-            <GovernanceAnalytics onNavigate={setCurrentTab} />
+            <GovernanceAnalytics onNavigate={handleTabChange} />
           )}
 
         </main>
       </div>
+
+      {/* MOBILE BOTTOM NAVIGATION BAR (Quick 1-Tap Access on Phone screens) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 px-2 py-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+0.375rem)] flex items-center justify-around text-[10px] font-medium shadow-2xl select-none">
+        <button
+          onClick={() => handleTabChange('overview')}
+          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition ${
+            currentTab === 'overview' ? 'text-amber-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <LayoutDashboard className="w-5 h-5 mb-0.5" />
+          <span>Overview</span>
+        </button>
+
+        <button
+          onClick={() => handleTabChange('projects')}
+          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition ${
+            currentTab === 'projects' ? 'text-amber-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <MapPin className="w-5 h-5 mb-0.5" />
+          <span>Projects</span>
+        </button>
+
+        <button
+          onClick={() => handleTabChange('monitoring')}
+          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition ${
+            currentTab === 'monitoring' ? 'text-amber-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Video className="w-5 h-5 mb-0.5" />
+          <span>CCTV</span>
+        </button>
+
+        <button
+          onClick={() => handleTabChange('inspections')}
+          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition ${
+            currentTab === 'inspections' ? 'text-amber-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <ClipboardCheck className="w-5 h-5 mb-0.5" />
+          <span>Audit</span>
+        </button>
+
+        <button
+          onClick={() => setMobileNavOpen(true)}
+          className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition ${
+            mobileNavOpen ? 'text-amber-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Menu className="w-5 h-5 mb-0.5" />
+          <span>Modules</span>
+        </button>
+      </nav>
 
       {/* 2-Minute Demo Scenario Modal */}
       <DemoScenarioModal 
@@ -244,7 +321,7 @@ export default function App() {
         onRefreshData={() => setRefreshKey(prev => prev + 1)}
         onNavigate={(tab) => {
           setDemoModalOpen(false);
-          setCurrentTab(tab);
+          handleTabChange(tab);
         }}
       />
 
@@ -260,7 +337,7 @@ export default function App() {
         <AIGovernanceCopilot 
           user={user}
           currentTab={currentTab}
-          onNavigate={setCurrentTab}
+          onNavigate={handleTabChange}
           onOpenNotice={(pid) => setShowCauseNoticeId(pid || 1)}
         />
       )}

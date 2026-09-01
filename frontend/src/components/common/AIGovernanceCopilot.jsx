@@ -171,7 +171,7 @@ export default function AIGovernanceCopilot({
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-40 print:hidden select-none">
+    <div className="fixed bottom-16 right-4 md:bottom-6 md:right-6 z-40 print:hidden select-none">
       
       {/* Floating Trigger Button (when closed) */}
       {!isOpen && (
@@ -180,21 +180,21 @@ export default function AIGovernanceCopilot({
             setIsOpen(true);
             setIsMinimized(false);
           }}
-          className="group relative flex items-center space-x-3 bg-gradient-to-r from-govnavy-900 via-indigo-950 to-govnavy-900 hover:from-govnavy-800 hover:to-indigo-900 text-white px-5 py-3.5 rounded-full shadow-2xl border border-indigo-400/40 hover:scale-105 transition duration-200"
+          className="group relative flex items-center space-x-2.5 sm:space-x-3 bg-gradient-to-r from-govnavy-900 via-indigo-950 to-govnavy-900 hover:from-govnavy-800 hover:to-indigo-900 text-white px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-full shadow-2xl border border-indigo-400/40 hover:scale-105 transition duration-200"
         >
           <div className="relative">
             <span className="absolute -inset-1 rounded-full bg-emerald-400 opacity-75 blur-sm animate-pulse"></span>
-            <div className="relative w-8 h-8 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center font-bold">
-              <Bot className="w-5 h-5 fill-slate-950 text-slate-950" />
+            <div className="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center font-bold">
+              <Bot className="w-4 h-4 sm:w-5 sm:h-5 fill-slate-950 text-slate-950" />
             </div>
           </div>
 
           <div className="text-left pr-1">
-            <div className="text-xs font-black tracking-wide flex items-center gap-1 text-white">
-              <span>Ask DoSJE AI</span>
+            <div className="text-[11px] sm:text-xs font-black tracking-wide flex items-center gap-1 text-white">
+              <span>Ask AI Copilot</span>
               <Sparkles className="w-3 h-3 text-amber-400" />
             </div>
-            <div className="text-[10px] text-slate-300 font-medium">
+            <div className="text-[9px] sm:text-[10px] text-slate-300 font-medium hidden sm:block">
               Governance Copilot Online
             </div>
           </div>
@@ -206,8 +206,8 @@ export default function AIGovernanceCopilot({
         <div 
           className={`bg-slate-900/95 backdrop-blur-xl border border-indigo-500/40 rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300 ${
             isMinimized 
-              ? 'w-80 h-16' 
-              : 'w-[92vw] sm:w-[420px] md:w-[460px] h-[580px] max-h-[85vh]'
+              ? 'w-72 sm:w-80 h-16' 
+              : 'w-[calc(100vw-2rem)] sm:w-[420px] md:w-[460px] h-[520px] max-h-[75vh] md:max-h-[85vh]'
           }`}
         >
           

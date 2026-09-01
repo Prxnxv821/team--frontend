@@ -10,7 +10,9 @@ import {
   AlertTriangle,
   CheckCircle2,
   Building2,
-  Sparkles
+  Sparkles,
+  Menu,
+  X
 } from 'lucide-react';
 import { api } from '../../services/api';
 
@@ -20,7 +22,9 @@ export default function Header({
   onSwitchRole, 
   onOpenDemo, 
   onRefresh, 
-  activeAlerts = [] 
+  activeAlerts = [],
+  mobileNavOpen = false,
+  onToggleMobileNav = () => {}
 }) {
   const [showRoleMenu, setShowRoleMenu] = useState(false);
   const [showAlertsMenu, setShowAlertsMenu] = useState(false);
@@ -33,24 +37,34 @@ export default function Header({
 
   return (
     <header className="bg-govnavy-800 text-white shadow-md sticky top-0 z-40 border-b border-govnavy-900 select-none">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 gap-2">
           
-          {/* Brand & Emblem */}
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-inner border border-slate-200 flex-shrink-0">
-              <span className="text-xl font-bold text-govnavy-800">🏛️</span>
+          {/* Mobile Hamburger & Brand Emblem */}
+          <div className="flex items-center space-x-2 sm:space-x-3">
+            {/* Mobile Hamburger Button */}
+            <button
+              onClick={onToggleMobileNav}
+              className="md:hidden p-2 rounded-xl bg-govnavy-900/80 hover:bg-govnavy-700 text-slate-200 hover:text-white border border-govnavy-700 transition flex items-center justify-center"
+              aria-label="Toggle Navigation Menu"
+              title="Open Navigation Menu"
+            >
+              {mobileNavOpen ? <X className="w-5 h-5 text-amber-400" /> : <Menu className="w-5 h-5 text-amber-400" />}
+            </button>
+
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white flex items-center justify-center shadow-inner border border-slate-200 flex-shrink-0">
+              <span className="text-lg sm:text-xl font-bold text-govnavy-800">🏛️</span>
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-1.5">
-                  <span>DoSJE Smart Monitor</span>
-                  <span className="text-[10px] uppercase font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded">
-                    NATIONAL PORTAL
+              <div className="flex items-center space-x-1.5 sm:space-x-2">
+                <h1 className="text-sm sm:text-lg font-bold tracking-tight text-white flex items-center gap-1.5 truncate">
+                  <span className="truncate">DoSJE Smart Monitor</span>
+                  <span className="text-[9px] sm:text-[10px] uppercase font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-1.5 sm:px-2 py-0.5 rounded shrink-0">
+                    PORTAL
                   </span>
                 </h1>
               </div>
-              <p className="text-[11px] text-slate-300 font-medium hidden sm:block">
+              <p className="text-[10px] sm:text-[11px] text-slate-300 font-medium hidden sm:block">
                 Ministry of Social Justice & Empowerment • Government of India
               </p>
             </div>

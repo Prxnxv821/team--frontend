@@ -92,7 +92,7 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden select-none">
+    <div className="min-h-[100dvh] bg-slate-900 flex flex-col justify-start sm:justify-center py-6 sm:py-12 px-3 sm:px-6 lg:px-8 relative overflow-y-auto">
       
       {/* Background Subtle Gradient & Grid */}
       <div className="absolute inset-0 opacity-10 pointer-events-none bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:24px_24px]"></div>
@@ -100,40 +100,40 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
       <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-amber-600/15 rounded-full blur-3xl pointer-events-none"></div>
 
       {/* Header Container */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-2xl text-center relative z-10 px-4">
+      <div className="sm:mx-auto sm:w-full sm:max-w-2xl text-center relative z-10 px-2 sm:px-4">
         
         {/* Emblem & Ministry Badge */}
-        <div className="inline-flex items-center space-x-2 bg-slate-800/90 border border-slate-700 px-4 py-1.5 rounded-full text-xs font-semibold text-amber-300 mb-6 shadow-inner">
+        <div className="inline-flex flex-wrap items-center justify-center gap-1.5 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold text-amber-300 mb-4 sm:mb-6 shadow-inner text-center">
           <span className="text-sm">🏛️</span>
-          <span>GOVERNMENT OF INDIA • NATIONAL VIGILANCE PORTAL</span>
-          <span className="text-slate-600">•</span>
-          <span className="text-emerald-400 font-bold">Ministry of Social Justice & Empowerment</span>
+          <span>GOV OF INDIA • NATIONAL VIGILANCE</span>
+          <span className="text-slate-600 hidden sm:inline">•</span>
+          <span className="text-emerald-400 font-bold block sm:inline">Ministry of Social Justice & Empowerment</span>
         </div>
 
-        <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+        <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
           DoSJE Smart Monitor
         </h1>
-        <p className="mt-2 text-sm sm:text-base text-slate-300 font-medium max-w-xl mx-auto">
+        <p className="mt-1.5 text-xs sm:text-base text-slate-300 font-medium max-w-xl mx-auto">
           Centralized Real-Time Surveillance, AI Anomaly Tracking & Governance Platform
         </p>
-        <p className="text-xs text-amber-400/90 font-mono mt-1 font-semibold tracking-wider">
+        <p className="text-[11px] sm:text-xs text-amber-400/90 font-mono mt-1 font-semibold tracking-wider">
           « Monitor. Detect. Verify. Govern. »
         </p>
       </div>
 
       {/* Main Login Workspace Card */}
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-3xl px-4 relative z-10">
-        <div className="bg-slate-800/95 border border-slate-700/90 shadow-2xl rounded-3xl p-6 sm:p-8 backdrop-blur-xl">
+      <div className="mt-6 sm:mt-8 sm:mx-auto sm:w-full sm:max-w-3xl px-1 sm:px-4 relative z-10 pb-8">
+        <div className="bg-slate-800/95 border border-slate-700/90 shadow-2xl rounded-2xl sm:rounded-3xl p-4 sm:p-8 backdrop-blur-xl">
 
           {/* QUICK 1-CLICK ROLE ACCESS SECTION */}
-          <div className="mb-8">
-            <div className="flex items-center justify-between mb-4">
+          <div className="mb-6 sm:mb-8">
+            <div className="flex items-center justify-between mb-3 sm:mb-4">
               <h2 className="text-xs sm:text-sm font-black text-slate-200 uppercase tracking-wider flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-400" />
                 Quick Role Access
               </h2>
-              <span className="text-[11px] font-bold text-amber-300 bg-amber-400/10 border border-amber-400/30 px-2.5 py-0.5 rounded-full">
-                1-Click Role Authorization
+              <span className="text-[10px] sm:text-[11px] font-bold text-amber-300 bg-amber-400/10 border border-amber-400/30 px-2.5 py-0.5 rounded-full">
+                1-Click Access
               </span>
             </div>
 
@@ -269,7 +269,7 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="block w-full pl-9 pr-3 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
+                    className="block w-full pl-9 pr-3 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-base sm:text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                     placeholder="e.g., officer@dosje.gov.in"
                   />
                 </div>
@@ -287,21 +287,21 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="block w-full pl-9 pr-3 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
+                    className="block w-full pl-9 pr-3 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-base sm:text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition"
                     placeholder="••••••••"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-2 gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-2 gap-3">
               <span className="text-[11px] text-slate-400">
                 Government of India Official Portal • Restricted Access
               </span>
               <button
                 type="submit"
                 disabled={loading}
-                className="bg-govnavy-800 hover:bg-govnavy-700 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition border border-govnavy-600 flex items-center justify-center space-x-2 shadow-lg"
+                className="w-full sm:w-auto bg-govnavy-800 hover:bg-govnavy-700 text-white font-bold px-6 py-3 sm:py-2.5 rounded-xl text-xs sm:text-xs transition border border-govnavy-600 flex items-center justify-center space-x-2 shadow-lg min-h-[44px]"
               >
                 <span>{loading ? 'Authenticating...' : 'Sign In'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -314,7 +314,7 @@ export default function DemoLogin({ onLoginSuccess, onQuickDemo }) {
         {/* Footer info */}
         <div className="text-center mt-6 text-xs text-slate-400">
           <p>Ministry of Social Justice & Empowerment • Government of India</p>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[10px] sm:text-[11px] text-slate-500 mt-1">
             Expected Outcomes: Reduction in Fake Reporting • Real-Time Anomaly Tracking • Random Inspection Governance
           </p>
         </div>

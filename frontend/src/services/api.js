@@ -1,9 +1,10 @@
-// Production and Development API URL resolution
+// Production and Development API URL resolution (Works seamlessly on both PC and Mobile)
 const getApiBaseUrl = () => {
   if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) {
     return import.meta.env.VITE_API_URL;
   }
-  if (typeof window !== 'undefined' && window.location.port === '5173') {
+  if (typeof window !== 'undefined') {
+    // In any browser environment (PC localhost, Mobile IP, or Production), use relative /api proxy
     return '/api';
   }
   return 'http://127.0.0.1:8001/api';
@@ -389,33 +390,42 @@ async function fetchJSON(endpoint, options = {}) {
     }
     if (endpoint.startsWith('/analytics/compliance-trends')) {
       return [
-        { month: 'May', compliance: 82.1 },
-        { month: 'Jun', compliance: 84.5 },
-        { month: 'Jul', compliance: 83.2 },
-        { month: 'Aug', compliance: 86.4 }
+        { month: 'Apr 2026', compliance: 68.2, target: 80.0, inspections: 18, anomalies: 19 },
+        { month: 'May 2026', compliance: 71.5, target: 80.0, inspections: 24, anomalies: 16 },
+        { month: 'Jun 2026', compliance: 74.8, target: 80.0, inspections: 31, anomalies: 14 },
+        { month: 'Jul 2026', compliance: 78.4, target: 80.0, inspections: 39, anomalies: 11 },
+        { month: 'Aug 2026', compliance: 82.1, target: 85.0, inspections: 46, anomalies: 8 },
+        { month: 'Current', compliance: 86.4, target: 85.0, inspections: 52, anomalies: 5 }
       ];
     }
     if (endpoint.startsWith('/analytics/by-state')) {
       return [
-        { state: 'Maharashtra', count: 14 },
-        { state: 'Uttar Pradesh', count: 12 },
-        { state: 'Tamil Nadu', count: 10 },
-        { state: 'Karnataka', count: 8 },
-        { state: 'Rajasthan', count: 7 }
+        { state: 'Maharashtra', total_projects: 14, anomalies: 4, count: 14, avg_compliance: 82.5 },
+        { state: 'Uttar Pradesh', total_projects: 12, anomalies: 3, count: 12, avg_compliance: 84.1 },
+        { state: 'Tamil Nadu', total_projects: 10, anomalies: 2, count: 10, avg_compliance: 88.0 },
+        { state: 'Karnataka', total_projects: 8, anomalies: 2, count: 8, avg_compliance: 86.4 },
+        { state: 'Rajasthan', total_projects: 7, anomalies: 1, count: 7, avg_compliance: 89.2 },
+        { state: 'Bihar', total_projects: 6, anomalies: 1, count: 6, avg_compliance: 79.8 },
+        { state: 'Gujarat', total_projects: 5, anomalies: 1, count: 5, avg_compliance: 91.0 }
       ];
     }
     if (endpoint.startsWith('/analytics/by-scheme')) {
       return [
-        { scheme: 'NAPDDR', count: 18 },
-        { scheme: 'DDRS', count: 15 },
-        { scheme: 'PM-AJAY', count: 14 },
-        { scheme: 'Senior Citizen Homes', count: 12 },
-        { scheme: 'SMILE', count: 9 },
-        { scheme: 'PM-DAKSH', count: 7 }
+        { scheme: 'NAPDDR', total_projects: 18, anomalies: 5, count: 18, avg_compliance: 79.2 },
+        { scheme: 'DDRS', total_projects: 15, anomalies: 4, count: 15, avg_compliance: 83.4 },
+        { scheme: 'PM-AJAY', total_projects: 14, anomalies: 2, count: 14, avg_compliance: 89.1 },
+        { scheme: 'Senior Citizen', total_projects: 12, anomalies: 1, count: 12, avg_compliance: 94.0 },
+        { scheme: 'SMILE', total_projects: 9, anomalies: 1, count: 9, avg_compliance: 87.5 },
+        { scheme: 'PM-DAKSH', total_projects: 7, anomalies: 1, count: 7, avg_compliance: 92.0 }
       ];
     }
     if (endpoint.startsWith('/analytics/turnaround-time')) {
-      return { average_days: 2.8, target_days: 3.0, on_time_rate: 94.2 };
+      return [
+        { range: '0-2 Days', percentage: 42, count: 28 },
+        { range: '3-5 Days', percentage: 34, count: 22 },
+        { range: '6-10 Days', percentage: 16, count: 11 },
+        { range: '10+ Days', percentage: 8, count: 5 }
+      ];
     }
     if (endpoint.startsWith('/demo/scenario/step')) {
       return { success: true, step: 1, message: "Demo step executed." };
@@ -622,6 +632,57 @@ async function fetchJSON(endpoint, options = {}) {
           timestamp: new Date(Date.now() - 120 * 60000).toISOString()
         }
       ];
+    }
+    if (endpoint.startsWith('/blockchain/verify')) {
+      return {
+        verified: true,
+        valid: true,
+        chain_length: 4,
+        verified_blocks: 4,
+        merkle_root: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        last_seal: "GOV-IN-DOSJE-SEAL-7F9E8D7C6B5A",
+        message: "Cryptographic hash integrity verified. All blocks intact, valid, and unaltered."
+      };
+    }
+    if (endpoint.startsWith('/blockchain/record-event')) {
+      return {
+        success: true,
+        block_index: 4,
+        block_hash: "8a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b",
+        validator_seal: "GOV-IN-DOSJE-SEAL-8A1B2C3D4E5F",
+        message: "Event cryptographically hashed and sealed on DoSJE blockchain ledger."
+      };
+    }
+    if (endpoint.startsWith('/auth/users')) {
+      return [
+        { name: "Dr. Rajesh Verma", role: "DoSJE Official", region: "National", email: "official@dosje.gov.in" },
+        { name: "Vikram Rathore", role: "PMU Team", region: "West Zone", email: "pmu@dosje.gov.in" },
+        { name: "Smt. Priya Sharma", role: "State Authority", region: "Maharashtra", email: "state@dosje.gov.in" }
+      ];
+    }
+    if (endpoint.startsWith('/projects/') && !endpoint.includes('meta')) {
+      const pid = parseInt(endpoint.split('/')[2], 10);
+      const proj = FALLBACK_DATA.projects.find(p => p.id === pid) || FALLBACK_DATA.projects[0];
+      return proj;
+    }
+    if (endpoint.includes('/attendance')) {
+      return { success: true, message: "Biometric attendance logged successfully." };
+    }
+    if (endpoint.startsWith('/biometrics/beneficiaries/')) {
+      return {
+        id: 1,
+        name: "Rahul S. Shinde",
+        aadhaar_masked: "XXXX-XXXX-9812",
+        primary_project_name: "Aastha IRCA Centre (Pune)",
+        state: "Maharashtra",
+        district: "Pune",
+        scheme: "NAPDDR",
+        status: "Flagged",
+        enrollment_date: "2026-01-15",
+        last_punch: new Date().toISOString(),
+        collision_detected: true,
+        duplicate_project: "Navchetna Rehab (Mumbai)"
+      };
     }
     if (endpoint.startsWith('/security/verify-tamper')) {
       return {

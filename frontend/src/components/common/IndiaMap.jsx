@@ -4,8 +4,12 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Building2, ShieldAlert, CheckCircle2, ChevronRight, Phone } from 'lucide-react';
 
-// Fix Leaflet marker icons in React
-delete L.Icon.Default.prototype._getIconUrl;
+// Fix Leaflet marker icons in React safely
+try {
+  if (typeof L !== 'undefined' && L?.Icon?.Default?.prototype) {
+    delete L.Icon.Default.prototype._getIconUrl;
+  }
+} catch (e) {}
 
 const createCustomIcon = (riskCategory) => {
   let color = '#10b981'; // Green
@@ -16,6 +20,10 @@ const createCustomIcon = (riskCategory) => {
   } else if (riskCategory === 'Medium') {
     color = '#f59e0b'; // Amber
     iconEmoji = '🟡';
+  }
+
+  if (typeof L === 'undefined' || !L.divIcon) {
+    return null;
   }
 
   return L.divIcon({
